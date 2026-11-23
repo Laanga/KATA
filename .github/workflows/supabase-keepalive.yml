@@ -1,0 +1,23 @@
+name: Supabase keep-alive
+
+# Supabase (plan gratuito) pausa el proyecto tras 7 días sin actividad.
+# Este workflow hace una consulta ligera cada 3 días para mantenerlo activo.
+on:
+  schedule:
+    - cron: '0 9 */3 * *' # 09:00 UTC, días 1, 4, 7... de cada mes
+  workflow_dispatch: # permite lanzarlo a mano desde la pestaña Actions
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Consultar media_items
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
+        run: |
+          curl --fail --silent --show-error --retry 3 --retry-delay 10 \
+            "$SUPABASE_URL/rest/v1/media_items?select=id&limit=1" \
+            -H "apikey: $SUPABASE_KEY" \
+            -o /dev/null -w "HTTP %{http_code}\n"
