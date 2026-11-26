@@ -1,0 +1,227 @@
+// @vitest-environment node
+import { randomUUID } from 'node:crypto';
+import { beforeEach, expect, it, vi } from 'vitest';
+
+type Row = Record<string, unknown>;
+const USER = '11111111-1111-4111-8111-111111111111';
+const OTHER = '22222222-2222-4222-8222-222222222222';
+const SECRET = 'x'.repeat(40);
+
+/** Imitación mínima del cliente de Supabase sobre tablas en memoria. */
+const db = vi.hoisted(() => {
+  const tables: Record<string, Row[]> = {};
+  class Query {
+    private filters: ((r: Row) => boolean)[] = [];
+    private op: 'select' | 'insert' | 'update' | 'delete' = 'select';
+    private payload?: Row;
+    private window?: [number, number];
+    private mode: 'many' | 'single' | 'maybe' = 'many';
+    constructor(private table: string) {}
+    select() {
+      return this;
+    }
+    insert(p: Row) {
+      this.op = 'insert';
+      this.payload = p;
+      return this;
+    }
+    update(p: Row) {
+      this.op = 'update';
+      this.payload = p;
+      return this;
+    }
+    delete() {
+      this.op = 'delete';
+      return this;
+    }
+    eq(c: string, v: unknown) {
+      this.filters.push((r) => r[c] === v);
+      return this;
+    }
+    in(c: string, vs: unknown[]) {
+      this.filters.push((r) => vs.includes(r[c]));
+      return this;
+    }
+    order() {
+      return this;
+    }
+    range(a: number, b: number) {
+      this.window = [a, b];
+      return this;
+    }
+    single() {
+      this.mode = 'single';
+      return this.run();
+    }
+    maybeSingle() {
+      this.mode = 'maybe';
+      return this.run();
+    }
+    then(ok: (v: unknown) => unknown, ko?: (e: unknown) => unknown) {
+      return this.run().then(ok, ko);
+    }
+    private async run() {
+      const rows = (tables[this.table] ??= []);
+      let out: Row[];
+      if (this.op === 'insert') {
+        const row: Row = { id: randomUUID(), created_at: new Date().toISOString(), ...this.payload };
+        if (this.table === 'media_items') {
+          const dup = rows.some(
+            (r) =>
+              r.user_id === row.user_id &&
+              r.type === row.type &&
+              String(r.title).toLowerCase() === String(row.title).toLowerCase(),
+          );
+          if (dup) return { data: null, error: { code: '23505', message: 'duplicate' } };
+          row.completed_at = row.status === 'COMPLETED' ? row.created_at : null;
+          row.updated_at = row.created_at;
+        }
+        rows.push(row);
+        out = [row];
+      } else {
+        out = rows.filter((r) => this.filters.every((f) => f(r)));
+        if (this.op === 'update') out.forEach((r) => Object.assign(r, this.payload));
+        if (this.op === 'delete') tables[this.table] = rows.filter((r) => !out.includes(r));
+      }
+      if (this.window) out = out.slice(this.window[0], this.window[1] + 1);
+      if (this.mode === 'many') return { data: out, error: null };
+      if (!out[0] && this.mode === 'single') return { data: null, error: { code: 'PGRST116' } };
+      return { data: out[0] ?? null, error: null };
+    }
+  }
+  return { tables, client: { from: (t: string) => new Query(t) } };
+});
+
+vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => db.client }));
+vi.mock('@/lib/api/catalog', () => ({
+  searchCatalog: vi.fn(async () => [
+    {
+      provider: 'tmdb',
+      externalId: '1396',
+      type: 'SERIES',
+      title: 'Breaking Bad',
+      year: 2008,
+      genres: ['Drama', 'Crimen'],
+      coverUrl: 'https://image.tmdb.org/t/p/w500/bb.jpg',
+    },
+  ]),
+}));
+
+const { POST } = await import('@/app/api/mcp/[secret]/route');
+
+const item = (over: Row): Row => ({
+  id: randomUUID(),
+  user_id: USER,
+  type: 'SERIES',
+  title: 'Título',
+  cover_url: null,
+  status: 'COMPLETED',
+  rating: null,
+  review: null,
+  metadata: {},
+  provider: null,
+  external_id: null,
+  created_at: '2026-01-01T00:00:00Z',
+  updated_at: '2026-01-01T00:00:00Z',
+  completed_at: null,
+  ...over,
+});
+
+let rpcId = 0;
+async function rpc(method: string, params: Row = {}, secret = SECRET) {
+  const response = await POST(
+    new Request(`https://kata.test/api/mcp/${secret}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+      body: JSON.stringify({ jsonrpc: '2.0', id: ++rpcId, method, params }),
+    }),
+    { params: Promise.resolve({ secret }) },
+  );
+  return { status: response.status, body: response.status === 200 ? await response.json() : null };
+}
+async function call(name: string, args: Row = {}) {
+  const { body } = await rpc('tools/call', { name, arguments: args });
+  const result = body.result;
+  return { isError: !!result.isError, data: result.isError ? result.content[0].text : JSON.parse(result.content[0].text) };
+}
+
+beforeEach(() => {
+  vi.stubEnv('KATA_MCP_SECRET', SECRET);
+  vi.stubEnv('KATA_MCP_USER_ID', USER);
+  db.tables.media_items = [
+    item({ title: 'The Wire', rating: 5, metadata: { genres: ['Drama', 'Crimen'] } }),
+    item({ title: 'Lost', rating: 1.5, metadata: { genres: ['Misterio'] } }),
+    item({ title: 'Dune', type: 'BOOK', status: 'READING', metadata: { author: 'Frank Herbert' } }),
+    item({ title: 'Secreto ajeno', user_id: OTHER, rating: 5 }),
+  ];
+  db.tables.collections = [
+    { id: randomUUID(), user_id: USER, name: 'Favoritas', description: null },
+    { id: randomUUID(), user_id: OTHER, name: 'Ajena', description: null },
+  ];
+  db.tables.media_items_collections = [];
+});
+
+it('hides the endpoint behind the secret', async () => {
+  expect((await rpc('tools/list', {}, 'y'.repeat(40))).status).toBe(404);
+  vi.stubEnv('KATA_MCP_SECRET', 'corto');
+  expect((await rpc('tools/list', {}, 'corto')).status).toBe(404);
+});
+
+it('initializes and lists tools with read/write annotations', async () => {
+  const init = await rpc('initialize', {
+    protocolVersion: '2025-06-18',
+    capabilities: {},
+    clientInfo: { name: 'test', version: '1' },
+  });
+  expect(init.body.result.serverInfo.name).toBe('kata');
+  const { body } = await rpc('tools/list');
+  const tools = Object.fromEntries(
+    body.result.tools.map((t: { name: string; annotations: Row }) => [t.name, t.annotations]),
+  );
+  expect(tools.kata_profile.readOnlyHint).toBe(true);
+  expect(tools.kata_add_item.readOnlyHint).toBe(false);
+  expect(Object.keys(tools)).toHaveLength(7);
+});
+
+it('summarizes only the owner library', async () => {
+  const { data } = await call('kata_profile');
+  expect(data.total).toBe(3);
+  expect(data.favorites.map((i: Row) => i.title)).toEqual(['The Wire']);
+  expect(data.disliked.map((i: Row) => i.title)).toEqual(['Lost']);
+  expect(data.inProgress.map((i: Row) => i.title)).toEqual(['Dune']);
+  expect(data.topGenres[0]).toMatchObject({ name: 'Drama', loved: 1 });
+  const search = await call('kata_search_library', { text: 'herbert' });
+  expect(search.data.items.map((i: Row) => i.title)).toEqual(['Dune']);
+});
+
+it('adds titles with catalog data, rejects duplicates and invalid states', async () => {
+  const added = await call('kata_add_item', {
+    type: 'SERIES',
+    title: 'breaking bad',
+    status: 'WANT_TO_WATCH',
+  });
+  expect(added.data.added).toBe(true);
+  const row = db.tables.media_items.at(-1)!;
+  expect(row).toMatchObject({ user_id: USER, provider: 'tmdb', external_id: '1396', title: 'Breaking Bad' });
+  expect((await call('kata_add_item', { type: 'SERIES', title: 'Breaking Bad', status: 'COMPLETED' })).data.added).toBe(false);
+  expect((await call('kata_add_item', { type: 'MOVIE', title: 'X', status: 'DROPPED' })).isError).toBe(true);
+  expect((await call('kata_add_item', { type: 'MOVIE', title: 'X', status: 'COMPLETED', rating: 3.3 })).isError).toBe(true);
+});
+
+it('updates and organizes only owned titles', async () => {
+  const lost = db.tables.media_items.find((r) => r.title === 'Lost')!;
+  const foreign = db.tables.media_items.find((r) => r.user_id === OTHER)!;
+  const updated = await call('kata_update_item', { id: lost.id, rating: null, status: 'DROPPED' });
+  expect(updated.data.after).toMatchObject({ rating: null, status: 'DROPPED' });
+  expect((await call('kata_update_item', { id: foreign.id, rating: 0 })).isError).toBe(true);
+  expect(foreign.rating).toBe(5);
+
+  await call('kata_collection_item', { action: 'add', item_id: lost.id, collection_name: 'favoritas' });
+  await call('kata_collection_item', { action: 'add', item_id: lost.id, collection_name: 'Nueva', create_if_missing: true });
+  expect((await call('kata_collection_item', { action: 'add', item_id: lost.id, collection_name: 'Ajena' })).isError).toBe(true);
+  const { data } = await call('kata_list_collections');
+  expect(data.map((c: { name: string; items: Row[] }) => [c.name, c.items.length])).toEqual([
+    ['Favoritas', 1],
+    ['Nueva', 1],
+  ]);
+});
