@@ -31,6 +31,8 @@ Antes de 001 se añadió el índice único de nombres de colección, se establec
 | 005 | Revocación explícita de ejecución de las RPC al rol anónimo, además de PUBLIC. |
 | 006 | Importación preserva fechas de creación y actualización, además de finalización. |
 | 202612240000 | Rendimiento: `auth.uid()` se evalúa una vez por consulta en las políticas RLS, índices compuestos por usuario y fecha, y retirada de índices redundantes. No cambia quién accede a cada fila. **Pendiente de aplicar en producción**; el código actual funciona con y sin ella. |
+| 202612240001 | Límites para aplicaciones externas (MCP oficial): sin borrados, revocación inmediata y `mcp_access()`. **Pendiente de aplicar en producción.** |
+| 202612240002 | Las aplicaciones externas no acceden a los avatares. **Pendiente de aplicar en producción.** |
 
 Los títulos sin ID externo conservan su identidad heredada por título normalizado. No se asignan automáticamente IDs externos a datos históricos ambiguos. Obras distintas con el mismo título pueden coexistir cuando tienen diferentes IDs de proveedor.
 

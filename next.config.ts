@@ -61,6 +61,12 @@ const nextConfig: NextConfig = {
       { source: '/api/:path*', headers: [{ key: 'Cache-Control', value: 'private, no-store' }] },
       { source: '/auth/:path*', headers: [{ key: 'Cache-Control', value: 'private, no-store' }] },
       {
+        // Sin las rutas de acceso y permiso: Claude y ChatGPT las abren en una ventana emergente
+        // y esta cabecera rompería el aviso de que la conexión ha terminado.
+        source: '/:page(library|search|discover|profile|onboarding)/:path*',
+        headers: [{ key: 'Cross-Origin-Opener-Policy', value: 'same-origin' }],
+      },
+      {
         source: '/:path*',
         headers: [
           {
@@ -78,10 +84,6 @@ const nextConfig: NextConfig = {
           {
             key: 'X-Content-Type-Options',
             value: 'nosniff',
-          },
-          {
-            key: 'Cross-Origin-Opener-Policy',
-            value: 'same-origin',
           },
           {
             key: 'Referrer-Policy',

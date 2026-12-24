@@ -1,6 +1,6 @@
 # Conector MCP personal (ChatGPT, Claude)
 
-`/api/mcp/<KATA_MCP_SECRET>` es un servidor MCP (Streamable HTTP, sin sesiones) que da acceso a la biblioteca de **una sola cuenta**: la de `KATA_MCP_USER_ID`. Está pensado para uso personal, no para todos los usuarios de Kata.
+`/api/mcp/<KATA_MCP_SECRET>` es un servidor MCP (Streamable HTTP, sin sesiones) que da acceso a la biblioteca de **una sola cuenta**: la de `KATA_MCP_USER_ID`. Está pensado para uso personal; el de todos los usuarios se describe en [MCP.md](MCP.md).
 
 ## Herramientas
 
@@ -12,7 +12,8 @@
 | `kata_search_catalog` | Lectura | Busca en TMDB, IGDB y Google Books/Open Library e indica si ya está en la biblioteca |
 | `kata_add_item` | Escritura | Añade un título; completa portada, año y géneros desde el catálogo y evita duplicados |
 | `kata_update_item` | Escritura | Cambia estado, nota o reseña |
-| `kata_collection_item` | Escritura | Añade o quita un título de una colección (puede crearla) |
+| `kata_add_to_collection` | Escritura | Añade un título a una colección (puede crearla) |
+| `kata_remove_from_collection` | Escritura | Quita un título de una colección |
 
 No hay herramienta de borrado de títulos.
 

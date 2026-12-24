@@ -1,5 +1,6 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
+import { PENDING_CONNECTION_COOKIE, isAuthorizationId, mcpEnabled } from '@/lib/mcp/config';
 
 function validateEnvVars(): {
   supabaseUrl: string;
@@ -53,6 +54,7 @@ const PUBLIC_ROUTES = [
 ];
 
 const AUTH_ROUTES = ['/login', '/signup', '/'];
+const CONSENT_ROUTE = '/oauth/consent';
 
 /**
  * Comprueba la firma del JWT con las claves públicas del proyecto, sin una petición a Supabase
@@ -128,8 +130,29 @@ export async function proxy(request: NextRequest) {
 
   const isAuthRoute = AUTH_ROUTES.includes(pathname);
 
+  // Una aplicación externa pide permiso. Si falta iniciar sesión o completar la cuenta, se
+  // recuerda la conexión: todos esos pasos terminan en /home, que la retoma.
+  const isConsent = mcpEnabled() && pathname === CONSENT_ROUTE;
+  const requested = isConsent && request.nextUrl.searchParams.get('authorization_id');
+  const isComplete = !!user?.emailConfirmed && !!user.hasUsername;
+  if (requested && !isComplete && isAuthorizationId(requested)) {
+    response.cookies.set(PENDING_CONNECTION_COOKIE, requested, {
+      httpOnly: true,
+      secure: request.nextUrl.protocol === 'https:',
+      sameSite: 'lax',
+      path: '/',
+      maxAge: 600,
+    });
+  }
+  const pending = request.cookies.get(PENDING_CONNECTION_COOKIE)?.value;
+  if (pending && isComplete) {
+    if (isConsent) response.cookies.delete(PENDING_CONNECTION_COOKIE);
+    else if (mcpEnabled() && pathname === '/home' && isAuthorizationId(pending))
+      return redirect(`${CONSENT_ROUTE}?authorization_id=${pending}`);
+  }
+
   if (!user && !isPublicRoute) {
-    return redirect('/');
+    return redirect(isConsent ? '/login' : '/');
   }
 
   if (user && isAuthRoute) {
@@ -147,6 +170,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|manifest.json|sw.js|cache-cleanup.js|workbox-.*\\.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$|api/).*)',
+    '/((?!_next/static|_next/image|favicon.ico|manifest.json|sw.js|cache-cleanup.js|mcp$|\\.well-known/|workbox-.*\\.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$|api/).*)',
   ],
 };

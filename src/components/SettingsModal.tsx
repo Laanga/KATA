@@ -31,6 +31,8 @@ import {
   type LibraryBackup,
 } from '@/lib/utils/libraryTransfer';
 import { sameMedia } from '@/lib/utils/mediaIdentity';
+import { ConnectedApps } from './ConnectedApps';
+import { mcpEnabled } from '@/lib/mcp/config';
 import { useOnboarding } from './OnboardingProvider';
 import { useRouter } from 'next/navigation';
 import { saveAvatar, removeAvatar } from '@/lib/supabase/avatar';
@@ -255,7 +257,9 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
 
   const handleLogout = async () => {
     try {
-      await supabase.auth.signOut();
+      // Solo esta sesión: cerrar todas desconectaría también las aplicaciones externas.
+      const { error } = await supabase.auth.signOut({ scope: 'local' });
+      if (error) throw error;
       toast.success('Sesión cerrada');
       // Usar window.location para forzar una navegación completa y limpiar el estado
       router.replace('/');
@@ -636,6 +640,8 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
             )}
           </div>
         </div>
+
+        {mcpEnabled() && <ConnectedApps />}
 
         <Button
           variant="outline"
