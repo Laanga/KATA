@@ -1,7 +1,6 @@
 'use client';
 
-import { useRef, useEffect, useState } from 'react';
-import gsap from 'gsap';
+import { useLayoutEffect, useRef } from 'react';
 import { cn } from '@/lib/utils/cn';
 
 const MAX_ANIMATED_ITEMS = 24;
@@ -24,42 +23,31 @@ export function AnimatedGrid({
   animateOnMount = true,
 }: AnimatedGridProps) {
   const gridRef = useRef<HTMLDivElement>(null);
-  const [isClient, setIsClient] = useState(false);
 
-  /* eslint-disable react-hooks/set-state-in-effect */
-
-  // Asegurarse de que estamos en el cliente
-
-  useEffect(() => {
-    setIsClient(true);
-  }, []);
-
-  useEffect(() => {
-    if (!animateOnMount || !gridRef.current || !isClient) return;
+  useLayoutEffect(() => {
+    if (!animateOnMount || !gridRef.current) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
     // Solo las primeras filas, que son las visibles al entrar: con bibliotecas grandes el
     // escalonado dejaba cientos de tarjetas invisibles durante segundos.
-    const items = Array.from(gridRef.current.children).slice(0, MAX_ANIMATED_ITEMS);
-
-    // Initial state
-    gsap.set(items, {
-      opacity: 0,
-      y: 30,
-      scale: 0.95,
-    });
-
-    // Stagger animation
-    gsap.to(items, {
-      opacity: 1,
-      y: 0,
-      scale: 1,
-      duration: 0.6,
-      stagger: staggerDelay,
-      ease: 'power2.out',
-      delay: 0.1,
-    });
-  }, [animateOnMount, staggerDelay, isClient]);
+    const animations = Array.from(gridRef.current.children)
+      .slice(0, MAX_ANIMATED_ITEMS)
+      .map((element, index) =>
+        element.animate(
+          [
+            { opacity: 0, transform: 'translateY(30px) scale(0.95)' },
+            { opacity: 1, transform: 'none' },
+          ],
+          {
+            duration: 600,
+            delay: 100 + index * staggerDelay * 1000,
+            easing: 'cubic-bezier(0.215, 0.61, 0.355, 1)',
+            fill: 'backwards',
+          },
+        ),
+      );
+    return () => animations.forEach((animation) => animation.cancel());
+  }, [animateOnMount, staggerDelay]);
 
   return (
     <div

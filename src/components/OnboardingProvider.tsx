@@ -26,6 +26,24 @@ export function OnboardingProvider({ children }: { children: React.ReactNode }) 
   const { user } = useAuth();
   return <UserOnboarding key={user?.id || 'anonymous'}>{children}</UserOnboarding>;
 }
+// Recuerda por usuario que la bienvenida ya terminó, para pintar sin esperar a consultarlo.
+const finishedKey = (userId: string) => `kata:onboarding-finished:${userId}`;
+function readFinished(userId?: string): boolean {
+  try {
+    return !!userId && localStorage.getItem(finishedKey(userId)) === '1';
+  } catch {
+    return false;
+  }
+}
+function rememberFinished(preferences: UserPreferences) {
+  try {
+    if (['completed', 'skipped'].includes(preferences.onboarding_status))
+      localStorage.setItem(finishedKey(preferences.user_id), '1');
+    else localStorage.removeItem(finishedKey(preferences.user_id));
+  } catch {
+    /* Sin almacenamiento local solo se pierde el atajo. */
+  }
+}
 function UserOnboarding({ children }: { children: React.ReactNode }) {
   const { user, loading: authLoading } = useAuth();
   const [preferences, setPreferences] = useState<UserPreferences | null>(null);
@@ -35,6 +53,8 @@ function UserOnboarding({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const ready = !!user?.email_confirmed_at && !!user?.user_metadata?.username;
   const userId = user?.id;
+  // El componente se remonta al cambiar de usuario (key): basta con leerlo al montar.
+  const [knownFinished] = useState(() => readFinished(userId));
   // Depende del id y no del objeto: revalidar la sesión crea otro objeto User del mismo usuario.
   useEffect(() => {
     let active = true;
@@ -61,7 +81,10 @@ function UserOnboarding({ children }: { children: React.ReactNode }) {
       return result.data;
     })()
       .then((data) => {
-        if (active) setPreferences(parsePreferences(data));
+        if (!active) return;
+        const loaded = parsePreferences(data);
+        rememberFinished(loaded);
+        setPreferences(loaded);
       })
       .catch(() => {
         if (active) setError(true);
@@ -80,7 +103,9 @@ function UserOnboarding({ children }: { children: React.ReactNode }) {
         .select()
         .single();
       if (error) throw new Error('No pudimos guardar tu progreso. Inténtalo de nuevo.');
-      if (useMediaStore.getState().userId === user.id) setPreferences(parsePreferences(data));
+      const saved = parsePreferences(data);
+      rememberFinished(saved);
+      if (useMediaStore.getState().userId === user.id) setPreferences(saved);
     },
     [user],
   );
@@ -111,7 +136,8 @@ function UserOnboarding({ children }: { children: React.ReactNode }) {
         </div>
       </main>
     );
-  if (privatePage && (authLoading || !ready || !preferences))
+  const waiting = !preferences && !(knownFinished && pathname !== '/onboarding');
+  if (privatePage && (authLoading || !ready || waiting))
     return (
       <main className="min-h-screen grid place-items-center" role="status">
         Preparando tu biblioteca…

@@ -1,7 +1,4 @@
-'use client';
-
-import { useRef, useEffect } from 'react';
-import gsap from 'gsap';
+import { FadeIn } from '@/components/FadeIn';
 import { cn } from '@/lib/utils/cn';
 
 interface SkeletonProps {
@@ -10,56 +7,9 @@ interface SkeletonProps {
 }
 
 export function Skeleton({ className, variant = 'default' }: SkeletonProps) {
-  const kanjiRef = useRef<SVGPathElement>(null);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    if (variant === 'kanji' && kanjiRef.current && containerRef.current) {
-      const path = kanjiRef.current;
-      const length = path.getTotalLength();
-
-      // Configurar el path para animación
-      gsap.set(path, {
-        strokeDasharray: length,
-        strokeDashoffset: length,
-        opacity: 0.3,
-      });
-
-      // Animación de escritura continua
-      const tl = gsap.timeline({ repeat: -1 });
-
-      tl.to(path, {
-        strokeDashoffset: 0,
-        opacity: 0.6,
-        duration: 1.5,
-        ease: 'power2.inOut',
-      }).to(path, {
-        strokeDashoffset: -length,
-        opacity: 0.3,
-        duration: 1.5,
-        ease: 'power2.inOut',
-        delay: 0.3,
-      });
-
-      // Pulso del contenedor
-      gsap.to(containerRef.current, {
-        scale: 1.05,
-        duration: 2,
-        repeat: -1,
-        yoyo: true,
-        ease: 'sine.inOut',
-      });
-
-      return () => {
-        tl.kill();
-      };
-    }
-  }, [variant]);
-
   if (variant === 'kanji') {
     return (
-      <div ref={containerRef} className={cn('flex items-center justify-center', className)}>
+      <div className={cn('kata-skeleton-kanji flex items-center justify-center', className)}>
         <svg
           width="100%"
           height="100%"
@@ -69,7 +19,7 @@ export function Skeleton({ className, variant = 'default' }: SkeletonProps) {
           className="w-full h-full"
         >
           <path
-            ref={kanjiRef}
+            pathLength={1}
             d="M 20 20 L 80 20 M 50 20 L 50 80 M 30 50 L 70 50 M 35 80 L 65 80"
             stroke="var(--accent-primary)"
             strokeWidth="2"
@@ -105,35 +55,12 @@ export function MediaCardSkeleton() {
 
 // Grid of skeletons
 export function MediaGridSkeleton({ count = 6 }: { count?: number }) {
-  const gridRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    if (!gridRef.current) return;
-
-    const skeletons = gridRef.current.children;
-
-    gsap.set(skeletons, {
-      opacity: 0,
-      scale: 0.9,
-    });
-
-    gsap.to(skeletons, {
-      opacity: 1,
-      scale: 1,
-      duration: 0.4,
-      stagger: 0.05,
-      ease: 'power2.out',
-    });
-  }, [count]);
-
   return (
-    <div
-      ref={gridRef}
-      className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6"
-    >
+    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4 sm:gap-6">
       {Array.from({ length: count }).map((_, i) => (
-        <MediaCardSkeleton key={i} />
+        <FadeIn key={i} direction="none" duration={0.4} delay={i * 0.05}>
+          <MediaCardSkeleton />
+        </FadeIn>
       ))}
     </div>
   );

@@ -52,7 +52,9 @@ export default function DiscoverPage() {
           .filter(Boolean)
           .join(',')
       : favoriteGenres.join(',');
-  const day = Math.floor((Date.now() - Date.UTC(new Date().getUTCFullYear(), 0, 1)) / 86400000) + 1;
+  const [day] = useState(
+    () => Math.floor((Date.now() - Date.UTC(new Date().getUTCFullYear(), 0, 1)) / 86400000) + 1,
+  );
   // Preferences form part of the URL/cache key. Local filtering updates immediately
   // after saving an item without sending the library's titles in request URLs.
   const recommendations = useCatalog(

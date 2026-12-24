@@ -1,7 +1,7 @@
 'use client';
 import { TextArea } from '@/components/ui/Field';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
@@ -57,21 +57,10 @@ export function AddItemModal({
     genres: initialData?.genres || [],
 
     // Editable user data
-    status: 'WANT_TO_READ' as MediaStatus,
+    status: VALID_STATUSES[prefilledType || 'BOOK'][0] as MediaStatus,
     rating: null as number | null,
     review: '',
   });
-
-  // Update status when type changes
-  useEffect(() => {
-    if (prefilledType) {
-      setFormData((prev) => ({
-        ...prev,
-        type: prefilledType,
-        status: VALID_STATUSES[prefilledType][0],
-      }));
-    }
-  }, [prefilledType]);
 
   const statusOptions = VALID_STATUSES[formData.type].map((status) => ({
     value: status,

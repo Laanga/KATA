@@ -65,6 +65,7 @@ export async function searchGames(query: string) {
         Accept: 'application/json',
       },
       body,
+      next: { revalidate: 3600 },
     });
   const [strictResults, broadResults] = await Promise.all([
     igdb(

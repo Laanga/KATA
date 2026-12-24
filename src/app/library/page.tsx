@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/Button';
 
 import { useState } from 'react';
 import { KataCard } from '@/components/media/KataCard';
+import { MediaCover } from '@/components/media/MediaCover';
 import { FilterBar } from '@/components/library/FilterBar';
 import { EditItemModal } from '@/components/media/EditItemModal';
 import { useMediaStore, useFilteredItems } from '@/lib/store';
@@ -166,12 +167,11 @@ export default function LibraryPage() {
                   {displayItems.map((item, index) => (
                     <FadeIn key={item.id} delay={Math.min(index * 0.02, 0.4)}>
                       <div className="kata-panel kata-panel--subtle group flex items-center gap-4 p-3 sm:p-4 transition-all hover:scale-[1.005]">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
+                        <MediaCover
                           src={item.coverUrl}
                           alt={item.title}
-                          loading="lazy"
-                          decoding="async"
+                          width={64}
+                          height={96}
                           className="h-20 w-14 sm:h-24 sm:w-16 rounded-lg object-cover flex-shrink-0 ring-1 ring-white/10"
                         />
                         <div className="flex-1 min-w-0">
