@@ -57,8 +57,10 @@ async function fetchFromIGDB(
     return null;
   }
 
-  const todayTimestamp = Math.floor(dateFrom.getTime() / 1000);
-  const dateToTimestamp = Math.floor(dateTo.getTime() / 1000);
+  // Redondeado al día para que la consulta sea igual entre peticiones y se pueda cachear.
+  const startOfDay = (date: Date) => Math.floor(date.getTime() / 86400000) * 86400;
+  const todayTimestamp = startOfDay(dateFrom);
+  const dateToTimestamp = startOfDay(dateTo);
 
   // Mapeo de géneros para IGDB
   const igdbGenreMap: Record<string, number> = {
@@ -103,6 +105,7 @@ async function fetchFromIGDB(
         'Content-Type': 'text/plain',
       },
       body: query.trim(),
+      next: { revalidate: 3600 },
     });
 
     if (!response.ok) {

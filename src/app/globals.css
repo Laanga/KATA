@@ -87,16 +87,6 @@ body {
   font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11';
   background: linear-gradient(135deg, var(--bg-primary) 0%, var(--bg-secondary) 100%);
   background-attachment: fixed;
-  animation: subtle-shift 20s ease-in-out infinite alternate;
-}
-
-@keyframes subtle-shift {
-  0% {
-    background-position: 0% 50%;
-  }
-  100% {
-    background-position: 100% 50%;
-  }
 }
 
 /* Custom Scrollbar Styles - Mobile Only */
@@ -264,19 +254,107 @@ body {
 }
 
 /* Keep content usable on touch screens and with reduced movement. */
+.kata-card,
+.kata-card-image {
+  transition: transform 0.3s cubic-bezier(0.215, 0.61, 0.355, 1);
+}
+.kata-card-overlay {
+  opacity: 0;
+  transition: opacity 0.3s ease-out;
+}
+.kata-card-actions {
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 0.2s ease-out 0.1s,
+    transform 0.2s ease-out 0.1s;
+}
+.kata-card:is(:hover, :focus-within) :is(.kata-card-overlay, .kata-card-actions) {
+  opacity: 1;
+}
+.kata-card:is(:hover, :focus-within) .kata-card-actions {
+  transform: none;
+}
 @media (hover: none) {
-  .kata-card-overlay {
-    opacity: 1 !important;
+  .kata-card-overlay,
+  .kata-card-actions {
+    opacity: 1;
+  }
+  .kata-card-actions {
+    transform: none;
   }
 }
-.kata-card:focus-within .kata-card-overlay {
-  opacity: 1 !important;
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .kata-card:hover {
+    transform: perspective(1000px) rotateX(calc(var(--pointer-y, 0) * -8deg))
+      rotateY(calc(var(--pointer-x, 0) * 8deg)) scale(1.02);
+  }
+  .kata-card:hover .kata-card-image {
+    transform: translate(calc(var(--pointer-x, 0) * 10px), calc(var(--pointer-y, 0) * 10px));
+  }
+}
+
+/* Entradas y esperas en CSS: no descargan ni ejecutan una librería de animación. */
+.kata-fade-in {
+  animation: kata-fade-in 0.6s cubic-bezier(0.215, 0.61, 0.355, 1) backwards;
+}
+@keyframes kata-fade-in {
+  from {
+    opacity: 0;
+    transform: translate(var(--fade-x, 0), var(--fade-y, 0));
+  }
+}
+.kata-404 {
+  animation:
+    kata-404-in 1s cubic-bezier(0.34, 1.56, 0.64, 1) backwards,
+    kata-float 2s ease-in-out infinite alternate;
+}
+@keyframes kata-404-in {
+  from {
+    opacity: 0;
+    transform: scale(0) rotate(-180deg);
+  }
+}
+@keyframes kata-float {
+  to {
+    translate: 0 -10px;
+  }
+}
+.kata-skeleton-kanji {
+  animation: kata-breathe 2s ease-in-out infinite alternate;
+}
+.kata-skeleton-kanji path {
+  animation: kata-draw 3.3s ease-in-out infinite;
+}
+@keyframes kata-breathe {
+  to {
+    transform: scale(1.05);
+  }
+}
+@keyframes kata-draw {
+  0% {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    opacity: 0.3;
+  }
+  45%,
+  55% {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 0;
+    opacity: 0.6;
+  }
+  100% {
+    stroke-dasharray: 1;
+    stroke-dashoffset: -1;
+    opacity: 0.3;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;

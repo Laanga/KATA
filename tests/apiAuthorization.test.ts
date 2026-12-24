@@ -1,14 +1,14 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { authorizeApi } from '@/lib/api/authorize';
-const client = vi.hoisted(() => ({ auth: { getUser: vi.fn() }, rpc: vi.fn() }));
+const client = vi.hoisted(() => ({ auth: { getClaims: vi.fn() }, rpc: vi.fn() }));
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => client }));
 beforeEach(() => {
   vi.resetAllMocks();
-  client.auth.getUser.mockResolvedValue({ data: { user: { id: 'qa' } }, error: null });
+  client.auth.getClaims.mockResolvedValue({ data: { claims: { sub: 'qa' } }, error: null });
   client.rpc.mockResolvedValue({ data: true, error: null });
 });
 it('rejects anonymous callers before consuming provider quota', async () => {
-  client.auth.getUser.mockResolvedValue({ data: { user: null }, error: null });
+  client.auth.getClaims.mockResolvedValue({ data: null, error: null });
   expect((await authorizeApi())?.status).toBe(401);
   expect(client.rpc).not.toHaveBeenCalled();
 });

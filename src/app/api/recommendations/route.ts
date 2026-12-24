@@ -169,6 +169,7 @@ async function fetchIGDBRecommendations(
         'Content-Type': 'text/plain',
       },
       body: query.trim(),
+      next: { revalidate: 3600 },
     });
 
     if (!response.ok) return [];
@@ -272,10 +273,8 @@ async function fetchBookRecommendations(genres: string, excludeTitles: string[],
   const startIndex = ((daySeed - 1) % 5) * 10;
 
   try {
-    const allResults: GoogleBookVolume[] = [];
-
-    for (const query of queries.slice(0, 2)) {
-      // Max 2 queries para no saturar
+    // Max 2 queries para no saturar, en paralelo y conservando el orden.
+    const fetchQuery = async (query: string): Promise<GoogleBookVolume[]> => {
       const googleUrl = new URL('https://www.googleapis.com/books/v1/volumes');
       googleUrl.searchParams.set('q', query);
       googleUrl.searchParams.set('orderBy', 'relevance');
@@ -288,11 +287,11 @@ async function fetchBookRecommendations(genres: string, excludeTitles: string[],
       }
 
       const response = await providerFetch(googleUrl.toString(), { next: { revalidate: 3600 } });
-      if (response.ok) {
-        const data = await response.json();
-        allResults.push(...(data.items || []));
-      }
-    }
+      if (!response.ok) return [];
+      const data = await response.json();
+      return data.items || [];
+    };
+    const allResults = (await Promise.all(queries.slice(0, 2).map(fetchQuery))).flat();
 
     // Filtrar y formatear
     const filteredResults = allResults

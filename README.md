@@ -51,7 +51,7 @@ PGPASSWORD=postgres psql -h 127.0.0.1 -p 54322 -U postgres -d postgres -f tests/
 
 El JSON temporal contiene credenciales locales: no se versiona. `KATA_LOCAL_CONFIG` permite indicar otra ruta. El script rechaza servidores que no sean locales y elimina sus cuentas de prueba al terminar.
 
-CI ejecuta lint, tipos, pruebas, auditoría y build, además de una instancia independiente de Supabase para comprobar los datos.
+CI (`.github/workflows/ci.yml`) ejecuta en paralelo tipos, lint, pruebas, build con service worker y auditoría de dependencias. Las pruebas contra Supabase local se lanzan a mano con los comandos anteriores.
 
 ## Datos y primera sesión
 

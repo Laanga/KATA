@@ -17,11 +17,6 @@ export default function VerifyEmailPage() {
 
   const kanjiRef = useRef<HTMLDivElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   useEffect(() => {
     const getUser = async () => {
@@ -38,8 +33,6 @@ export default function VerifyEmailPage() {
   }, [supabase.auth]);
 
   useEffect(() => {
-    if (!mounted) return;
-
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const ctx = gsap.context(() => {
       // Animación del kanji
@@ -85,7 +78,7 @@ export default function VerifyEmailPage() {
     }, containerRef);
 
     return () => ctx.revert();
-  }, [mounted]);
+  }, []);
 
   const handleResendEmail = async () => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {

@@ -2,7 +2,7 @@
 import { Chip } from '@/components/ui/Choice';
 import { TextArea } from '@/components/ui/Field';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { Select } from '@/components/ui/Select';
@@ -34,19 +34,7 @@ export function EditItemModal({ item, isOpen, onClose }: EditItemModalProps) {
     review: item.review || '',
   });
 
-  // Track which collections this item belongs to
-  const [itemCollections, setItemCollections] = useState<string[]>([]);
   const [isUpdatingCollections, setIsUpdatingCollections] = useState(false);
-
-  // Initialize item collections when modal opens
-  useEffect(() => {
-    if (isOpen) {
-      const belongsTo = collections
-        .filter((c) => collectionItemIds[c.id]?.includes(item.id))
-        .map((c) => c.id);
-      setItemCollections(belongsTo);
-    }
-  }, [isOpen, collections, collectionItemIds, item.id]);
 
   const statusOptions = VALID_STATUSES[item.type].map((status) => ({
     value: status,
@@ -54,7 +42,7 @@ export function EditItemModal({ item, isOpen, onClose }: EditItemModalProps) {
   }));
 
   const isInCollection = (collectionId: string) => {
-    return itemCollections.includes(collectionId);
+    return !!collectionItemIds[collectionId]?.includes(item.id);
   };
 
   const handleToggleCollection = async (collectionId: string) => {
@@ -62,11 +50,9 @@ export function EditItemModal({ item, isOpen, onClose }: EditItemModalProps) {
     try {
       if (isInCollection(collectionId)) {
         await removeItemFromCollection(item.id, collectionId);
-        setItemCollections((prev) => prev.filter((id) => id !== collectionId));
         toast.success('Eliminado de la colección');
       } else {
         await addItemToCollection(item.id, collectionId);
-        setItemCollections((prev) => [...prev, collectionId]);
         toast.success('Añadido a la colección');
       }
     } catch {

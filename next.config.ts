@@ -34,7 +34,10 @@ const nextConfig: NextConfig = {
     // y resuelve los módulos desde ahí, rompiendo tailwind/etc en dev.
     root: process.cwd(),
   },
+  poweredByHeader: false,
   images: {
+    // Las portadas no cambian de contenido en la misma URL: evita volver a optimizarlas.
+    minimumCacheTTL: 60 * 60 * 24 * 31,
     remotePatterns: [
       // APIs de medios
       { protocol: 'https', hostname: 'image.tmdb.org' },
@@ -77,8 +80,8 @@ const nextConfig: NextConfig = {
             value: 'nosniff',
           },
           {
-            key: 'X-XSS-Protection',
-            value: '1; mode=block',
+            key: 'Cross-Origin-Opener-Policy',
+            value: 'same-origin',
           },
           {
             key: 'Referrer-Policy',
@@ -92,12 +95,15 @@ const nextConfig: NextConfig = {
             key: 'Content-Security-Policy',
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-eval' 'unsafe-inline'",
+              // React solo necesita eval en desarrollo.
+              `script-src 'self' 'unsafe-inline'${isDevelopment ? " 'unsafe-eval'" : ''}`,
               "style-src 'self' 'unsafe-inline'",
               `img-src 'self' data: https://image.tmdb.org https://images.igdb.com https://books.google.com https://covers.openlibrary.org https://media.rawg.io ${supabaseCspOrigin} https://images-na.ssl-images-amazon.com https://m.media-amazon.com https://upload.wikimedia.org https://lh3.googleusercontent.com`,
               "font-src 'self' data:",
-              `connect-src 'self' ${supabaseCspOrigin} https://api.themoviedb.org https://api.rawg.io https://api.igdb.com https://openlibrary.org https://*.vercel-analytics.com https://image.tmdb.org https://images.igdb.com https://books.google.com https://covers.openlibrary.org https://media.rawg.io https://lh3.googleusercontent.com`,
+              `connect-src 'self' ${supabaseCspOrigin} https://*.vercel-analytics.com https://image.tmdb.org https://images.igdb.com https://books.google.com https://covers.openlibrary.org https://media.rawg.io https://lh3.googleusercontent.com`,
               "frame-src 'none'",
+              "frame-ancestors 'none'",
+              "object-src 'none'",
               "form-action 'self'",
               "base-uri 'self'",
               "manifest-src 'self'",

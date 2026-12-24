@@ -3,9 +3,7 @@ import { Button } from '@/components/ui/Button';
 import { IconButton } from '@/components/ui/Button';
 
 import { MediaCover as Image } from './MediaCover';
-import { useRef, useState } from 'react';
-import gsap from 'gsap';
-import { useGSAP } from '@gsap/react';
+import { useState } from 'react';
 import { Star, MoreVertical, Trash2, Edit } from 'lucide-react';
 import { MediaItem } from '@/types/media';
 import { TYPE_COLORS, STATUS_LABELS, STATUS_COLORS } from '@/lib/utils/constants';
@@ -19,99 +17,20 @@ interface KataCardProps {
 }
 
 export function KataCard({ item }: KataCardProps) {
-  const container = useRef<HTMLDivElement>(null);
-  const overlay = useRef<HTMLDivElement>(null);
-  const imageRef = useRef<HTMLDivElement>(null);
   const [showActions, setShowActions] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
 
   const deleteItem = useMediaStore((state) => state.deleteItem);
 
-  useGSAP(
-    () => {
-      const card = container.current;
-      if (!card || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-      const tl = gsap.timeline({ paused: true });
-
-      tl.to(overlay.current, {
-        opacity: 1,
-        duration: 0.3,
-        ease: 'power2.out',
-      })
-        .to(
-          '.card-actions',
-          {
-            y: 0,
-            opacity: 1,
-            duration: 0.2,
-            stagger: 0.05,
-          },
-          '<0.1',
-        )
-        .to(
-          card,
-          {
-            scale: 1.02,
-            duration: 0.3,
-            ease: 'back.out(1.2)',
-          },
-          '<',
-        );
-
-      // quickTo reutiliza un único tween por propiedad en lugar de crear dos tweens nuevos
-      // en cada evento mousemove, que se acumulaban compitiendo por las mismas propiedades.
-      const tilt = { duration: 0.3, ease: 'power2.out' };
-      const rotateXTo = gsap.quickTo(card, 'rotationX', tilt);
-      const rotateYTo = gsap.quickTo(card, 'rotationY', tilt);
-      const imageXTo = gsap.quickTo(imageRef.current, 'x', tilt);
-      const imageYTo = gsap.quickTo(imageRef.current, 'y', tilt);
-
-      const handleMouseMove = (e: MouseEvent) => {
-        const rect = card.getBoundingClientRect();
-        const centerX = rect.width / 2;
-        const centerY = rect.height / 2;
-        const offsetX = (e.clientX - rect.left - centerX) / centerX;
-        const offsetY = (e.clientY - rect.top - centerY) / centerY;
-
-        rotateXTo(offsetY * -8);
-        rotateYTo(offsetX * 8);
-        imageXTo(offsetX * 10);
-        imageYTo(offsetY * 10);
-      };
-
-      const handleMouseLeave = () => {
-        tl.reverse();
-        setShowActions(false);
-
-        rotateXTo(0);
-        rotateYTo(0);
-        imageXTo(0);
-        imageYTo(0);
-        gsap.to(card, {
-          scale: 1,
-          duration: 0.5,
-          ease: 'power2.out',
-        });
-      };
-
-      const handleMouseEnter = () => {
-        gsap.set(card, { transformPerspective: 1000 });
-        tl.play();
-      };
-      card.addEventListener('mouseenter', handleMouseEnter);
-      card.addEventListener('mousemove', handleMouseMove);
-      card.addEventListener('mouseleave', handleMouseLeave);
-
-      return () => {
-        card.removeEventListener('mouseenter', handleMouseEnter);
-        card.removeEventListener('mousemove', handleMouseMove);
-        card.removeEventListener('mouseleave', handleMouseLeave);
-      };
-    },
-    { scope: container },
-  );
+  // La inclinación y el resto del hover son CSS (`.kata-card` en globals.css); aquí solo se
+  // publica la posición del puntero, de -1 a 1 desde el centro de la tarjeta.
+  const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
+    const card = e.currentTarget;
+    const rect = card.getBoundingClientRect();
+    card.style.setProperty('--pointer-x', String(((e.clientX - rect.left) / rect.width) * 2 - 1));
+    card.style.setProperty('--pointer-y', String(((e.clientY - rect.top) / rect.height) * 2 - 1));
+  };
 
   const handleDeleteConfirm = async () => {
     try {
@@ -138,11 +57,12 @@ export function KataCard({ item }: KataCardProps) {
   return (
     <>
       <div
-        ref={container}
+        onMouseMove={handleMouseMove}
+        onMouseLeave={() => setShowActions(false)}
         className="kata-card kata-media-surface group relative aspect-[2/3] w-full overflow-hidden"
         style={{ transformStyle: 'preserve-3d' }}
       >
-        <div ref={imageRef} className="absolute inset-0">
+        <div className="kata-card-image absolute inset-0">
           <Image
             src={item.coverUrl}
             alt={item.title}
@@ -161,8 +81,7 @@ export function KataCard({ item }: KataCardProps) {
         />
 
         <div
-          ref={overlay}
-          className="kata-card-overlay absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/90 via-black/40 to-transparent p-4 opacity-0"
+          className="kata-card-overlay absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/90 via-black/40 to-transparent p-4"
           style={{ transform: 'translateZ(20px)' }}
         >
           <h3 className="kata-title-dialog line-clamp-2 mb-1">{item.title}</h3>
@@ -185,7 +104,7 @@ export function KataCard({ item }: KataCardProps) {
             {STATUS_LABELS[item.status]}
           </div>
 
-          <div className="flex items-center justify-between card-actions translate-y-2 opacity-0">
+          <div className="flex items-center justify-between kata-card-actions">
             <IconButton
               variant="secondary"
 

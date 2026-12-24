@@ -3,57 +3,11 @@ import { Button } from '@/components/ui/Button';
 import { ButtonLink } from '@/components/ui/Button';
 
 import { Home, ArrowLeft, Search } from 'lucide-react';
-import { useEffect, useRef } from 'react';
-import gsap from 'gsap';
+import { FadeIn } from '@/components/FadeIn';
 
 export default function NotFound() {
-  const containerRef = useRef<HTMLDivElement>(null);
-  const kanjiRef = useRef<HTMLSpanElement>(null);
-  const textRef = useRef<HTMLDivElement>(null);
-  const buttonsRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const ctx = gsap.context(() => {
-      // Animación del kanji
-      gsap.fromTo(
-        kanjiRef.current,
-        { scale: 0, rotation: -180, opacity: 0 },
-        { scale: 1, rotation: 0, opacity: 1, duration: 1, ease: 'back.out(1.7)' },
-      );
-
-      // Animación del texto
-      gsap.fromTo(
-        textRef.current,
-        { y: 30, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.8, delay: 0.3, ease: 'power3.out' },
-      );
-
-      // Animación de los botones
-      gsap.fromTo(
-        buttonsRef.current?.children || [],
-        { y: 20, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.6, stagger: 0.1, delay: 0.6, ease: 'power3.out' },
-      );
-
-      // Animación flotante del kanji
-      gsap.to(kanjiRef.current, {
-        y: -10,
-        duration: 2,
-        repeat: -1,
-        yoyo: true,
-        ease: 'sine.inOut',
-      });
-    }, containerRef);
-
-    return () => ctx.revert();
-  }, []);
-
   return (
-    <div
-      ref={containerRef}
-      className="min-h-screen relative overflow-hidden flex items-center justify-center"
-    >
+    <div className="min-h-screen relative overflow-hidden flex items-center justify-center">
       {/* Background */}
       <div className="absolute inset-0 bg-black">
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,_var(--tw-gradient-stops))] from-emerald-900/10 via-black to-black" />
@@ -76,8 +30,7 @@ export default function NotFound() {
         {/* Kanji 404 */}
         <div className="mb-8">
           <span
-            ref={kanjiRef}
-            className="inline-block text-[12rem] md:text-[16rem] font-bold leading-none select-none"
+            className="kata-404 inline-block text-[12rem] md:text-[16rem] font-bold leading-none select-none"
             style={{
               background:
                 'linear-gradient(180deg, rgba(16, 185, 129, 0.3) 0%, rgba(16, 185, 129, 0.1) 100%)',
@@ -91,18 +44,15 @@ export default function NotFound() {
         </div>
 
         {/* Text */}
-        <div ref={textRef} className="mb-10">
+        <FadeIn className="mb-10" delay={0.3} duration={0.8}>
           <h1 className="kata-title-page mb-4">Página no encontrada</h1>
           <p className="text-[var(--text-secondary)] text-lg max-w-md mx-auto">
             El contenido que buscas no existe o ha sido movido a otro lugar
           </p>
-        </div>
+        </FadeIn>
 
         {/* Buttons */}
-        <div
-          ref={buttonsRef}
-          className="flex flex-col sm:flex-row gap-4 justify-center items-center"
-        >
+        <FadeIn delay={0.6} className="flex flex-col sm:flex-row gap-4 justify-center items-center">
           <ButtonLink size="lg" variant="primary" href="/">
             <Home size={18} />
             Ir al inicio
@@ -117,7 +67,7 @@ export default function NotFound() {
             <Search size={18} />
             Explorar biblioteca
           </ButtonLink>
-        </div>
+        </FadeIn>
 
         {/* Fun message */}
         <p className="mt-12 text-sm text-[var(--text-tertiary)]">

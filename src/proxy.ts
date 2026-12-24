@@ -54,6 +54,29 @@ const PUBLIC_ROUTES = [
 
 const AUTH_ROUTES = ['/login', '/signup', '/'];
 
+/**
+ * Comprueba la firma del JWT con las claves públicas del proyecto, sin una petición a Supabase
+ * Auth en cada navegación. Si el token aún no refleja el nombre o el correo confirmado (se
+ * actualizan al renovarlo), pregunta al servidor. Los datos los protege RLS, no esta función.
+ */
+async function getSessionState(supabase: ReturnType<typeof createServerClient>) {
+  const { data } = await supabase.auth.getClaims();
+  if (!data) return null;
+  const metadata = data.claims.user_metadata;
+  if (metadata?.email_verified === true && metadata.username)
+    return { emailConfirmed: true, hasUsername: true };
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  return (
+    user && {
+      emailConfirmed: !!user.email_confirmed_at,
+      hasUsername: !!user.user_metadata?.username,
+    }
+  );
+}
+
 export async function proxy(request: NextRequest) {
   if (!envConfig.isValid) {
     console.warn('[Auth] Skipping auth due to missing env vars');
@@ -91,9 +114,7 @@ export async function proxy(request: NextRequest) {
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getSessionState(supabase);
 
   const redirect = (path: string) => {
     const target = NextResponse.redirect(new URL(path, request.url));
@@ -115,10 +136,10 @@ export async function proxy(request: NextRequest) {
     return redirect('/home');
   }
 
-  if (user && !isPublicRoute && !user.email_confirmed_at) {
+  if (user && !isPublicRoute && !user.emailConfirmed) {
     return redirect('/verify-email');
   }
-  if (user && !isPublicRoute && !user.user_metadata?.username) {
+  if (user && !isPublicRoute && !user.hasUsername) {
     return redirect('/choose-username');
   }
   return response;

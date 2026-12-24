@@ -17,7 +17,7 @@ Durante la implementación se probaron las migraciones en bases locales desechab
 
 Antes de 001 se añadió el índice único de nombres de colección, se establecieron las fechas de media_items como NOT NULL (no había nulos) y se eliminó el trigger redundante `update_media_items_updated_at`, conservando `set_updated_at`. El esquema remoto conserva otras diferencias históricas, como la restricción de iconos y algunos índices duplicados.
 
-**Historial CLI pendiente de reconciliar:** las ejecuciones manuales no registran las versiones en `supabase_migrations`. No ejecutar `db push` contra ese proyecto hasta comparar el esquema y registrar las migraciones ya aplicadas; no volver a ejecutar 000–006. El workflow de CI utiliza únicamente Supabase local y no aplica migraciones remotas.
+**Historial CLI pendiente de reconciliar:** las ejecuciones manuales no registran las versiones en `supabase_migrations`. No ejecutar `db push` contra ese proyecto hasta comparar el esquema y registrar las migraciones ya aplicadas; no volver a ejecutar 000–006. El workflow de CI no se conecta a ninguna base de datos ni aplica migraciones.
 
 ## Qué cambia
 
@@ -30,6 +30,7 @@ Antes de 001 se añadió el índice único de nombres de colección, se establec
 | 004 | Bucket de avatares y políticas de escritura/borrado limitadas al propietario. |
 | 005 | Revocación explícita de ejecución de las RPC al rol anónimo, además de PUBLIC. |
 | 006 | Importación preserva fechas de creación y actualización, además de finalización. |
+| 202612240000 | Rendimiento: `auth.uid()` se evalúa una vez por consulta en las políticas RLS, índices compuestos por usuario y fecha, y retirada de índices redundantes. No cambia quién accede a cada fila. **Pendiente de aplicar en producción**; el código actual funciona con y sin ella. |
 
 Los títulos sin ID externo conservan su identidad heredada por título normalizado. No se asignan automáticamente IDs externos a datos históricos ambiguos. Obras distintas con el mismo título pueden coexistir cuando tienen diferentes IDs de proveedor.
 
