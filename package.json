@@ -45,7 +45,7 @@
     "babel-plugin-react-compiler": "1.0.0",
     "eslint": "^9",
     "eslint-config-next": "^16.5.3",
-    "jsdom": "^30.0.1",
+    "jsdom": "^31.3.0",
     "prettier": "^3.9.6",
     "supabase": "^2.117.0",
     "tailwindcss": "^4",
