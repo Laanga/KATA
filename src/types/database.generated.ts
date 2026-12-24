@@ -224,6 +224,7 @@ export type Database = {
         Args: { payload: Json; replace_existing?: boolean }
         Returns: number
       }
+      mcp_access: { Args: never; Returns: string }
     }
     Enums: {
       [_ in never]: never
