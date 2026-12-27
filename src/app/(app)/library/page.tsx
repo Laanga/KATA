@@ -6,6 +6,7 @@ import { KataCard } from '@/components/media/KataCard';
 import { MediaCover } from '@/components/media/MediaCover';
 import { FilterBar, type ViewMode } from '@/components/library/FilterBar';
 import { EditItemModal } from '@/components/media/EditItemModal';
+import { useIncrementalList } from '@/hooks/useIncrementalList';
 import { useMediaStore, useFilteredItems } from '@/lib/store';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { LibrarySkeleton } from '@/components/ui/Skeleton';
@@ -46,6 +47,11 @@ export default function LibraryPage() {
   const filters = useMediaStore((state) => state.filters);
   const searchQuery = useMediaStore((state) => state.searchQuery);
   const isFiltered = !!searchQuery || Object.values(filters).some((value) => value !== 'ALL');
+  const sortBy = useMediaStore((state) => state.sortBy);
+  const { visible, hasMore, sentinelRef } = useIncrementalList(
+    displayItems,
+    JSON.stringify([filters, searchQuery, sortBy, selectedCollection, viewMode]),
+  );
   const clearFilters = () => {
     const store = useMediaStore.getState();
     store.resetFilters();
@@ -61,11 +67,8 @@ export default function LibraryPage() {
       <div className="min-h-screen pb-nav-safe relative">
         {/* Ambient glow */}
         <div className="fixed inset-0 pointer-events-none">
-          <div className="absolute top-0 left-1/4 w-96 h-96 bg-emerald-500/5 rounded-full blur-3xl animate-pulse" />
-          <div
-            className="absolute bottom-0 right-1/4 w-96 h-96 bg-emerald-500/5 rounded-full blur-3xl animate-pulse"
-            style={{ animationDelay: '1s' }}
-          />
+          <div className="absolute top-0 left-1/4 w-96 h-96 bg-emerald-500/5 rounded-full blur-3xl" />
+          <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-emerald-500/5 rounded-full blur-3xl" />
         </div>
 
         <CollectionsFilter
@@ -135,13 +138,13 @@ export default function LibraryPage() {
                 />
               ) : viewMode === 'grid' ? (
                 <AnimatedGrid staggerDelay={0.04}>
-                  {displayItems.map((item) => (
+                  {visible.map((item) => (
                     <KataCard key={item.id} item={item} />
                   ))}
                 </AnimatedGrid>
               ) : (
                 <div className="space-y-3">
-                  {displayItems.map((item, index) => (
+                  {visible.map((item, index) => (
                     <FadeIn key={item.id} delay={Math.min(index * 0.02, 0.4)}>
                       <div className="kata-panel kata-panel--subtle group flex items-center gap-4 p-3 sm:p-4 transition-all hover:scale-[1.005]">
                         <MediaCover
@@ -200,6 +203,7 @@ export default function LibraryPage() {
                   ))}
                 </div>
               )}
+              {hasMore && <div ref={sentinelRef} aria-hidden="true" className="h-px" />}
             </div>
           </main>
         </div>

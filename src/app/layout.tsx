@@ -2,15 +2,8 @@ import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import './globals.css';
 import { ToastProvider } from '@/components/ui/ToastProvider';
-import { StoreInitializer } from '@/components/StoreInitializer';
 import { SmoothScroll } from '@/components/SmoothScroll';
-import { PageTransition } from '@/components/PageTransition';
-import { OnboardingProvider } from '@/components/OnboardingProvider';
-import { DataBoundary } from '@/components/DataBoundary';
-import { AuthProvider } from '@/components/AuthProvider';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
-import BottomNavigation from '@/components/layout/BottomNavigation';
-import { Navbar } from '@/components/layout/Navbar';
 import { Analytics } from '@vercel/analytics/next';
 
 // Noto Sans JP variable servida desde el repositorio. La versión de Google declaraba 620
@@ -60,8 +53,6 @@ const notoKanji = localFont({
     { prop: 'unicode-range', value: 'U+578B, U+5F62' },
   ],
 });
-
-const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 
 const DESCRIPTION =
   'Guarda lo que quieres leer, ver y jugar, recuerda qué te pareció y elige lo siguiente. Gratis y sin anuncios.';
@@ -150,27 +141,12 @@ export default function RootLayout({
       lang="es"
       className={`${notoLatin.variable} ${notoLatinExt.variable} ${notoKanji.variable}`}
     >
-      {/* Las consultas de la biblioteca van del navegador a Supabase: adelanta esa conexión. */}
-      {supabaseUrl && (
-        <head>
-          <link rel="preconnect" href={new URL(supabaseUrl).origin} crossOrigin="anonymous" />
-        </head>
-      )}
       <body className="antialiased">
         <ErrorBoundary>
-          <AuthProvider>
-            <SmoothScroll>
-              <StoreInitializer />
-              <Navbar />
-              <PageTransition>
-                <OnboardingProvider>
-                  <DataBoundary>{children}</DataBoundary>
-                </OnboardingProvider>
-              </PageTransition>
-              <ToastProvider />
-            </SmoothScroll>
-            <BottomNavigation />
-          </AuthProvider>
+          <SmoothScroll>
+            {children}
+            <ToastProvider />
+          </SmoothScroll>
         </ErrorBoundary>
         <Analytics />
       </body>

@@ -25,6 +25,7 @@ export function InfoPage({
           </Link>
           <Link
             href="/home"
+            prefetch={false}
             className="inline-flex min-h-11 items-center text-sm text-[var(--text-secondary)] hover:text-white"
           >
             Ir a mi biblioteca
