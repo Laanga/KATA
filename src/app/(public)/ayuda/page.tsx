@@ -23,8 +23,8 @@ export default function HelpPage() {
       <InfoSection title="Guardar y organizar">
         <p>
           Entra en Buscar, escribe un título y tócalo para guardarlo. Puedes marcarlo como
-          pendiente, en curso o completado, ponerle nota y escribir una reseña. Para cambiarlo
-          después, pulsa Editar en tu biblioteca.
+          pendiente, en curso o completado (las películas, solo vistas o sin ver), ponerle nota y
+          escribir una reseña. Para cambiarlo después, pulsa Editar en tu biblioteca.
         </p>
         <p>
           Las colecciones sirven para agrupar títulos a tu manera. Créalas en Biblioteca y añade

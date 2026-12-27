@@ -2,15 +2,18 @@
 import { useId, useState } from 'react';
 import { Chip } from '@/components/ui/Choice';
 import { TextInput } from '@/components/ui/Field';
+import type { MediaType } from '@/types/media';
 import { confirmedDay, isYearOnly, toDateInput } from '@/lib/utils/yearSummary';
 
 const OLDEST = '1900-01-01';
 
 /** Solo avisa cuando la persona elige: la fecha automática sigue siendo reconocible como tal. */
 export function FinishDateField({
+  type,
   value,
   onChange,
 }: {
+  type: MediaType;
   /** Fecha ISO, o cadena vacía si no se sabe cuándo se terminó. */
   value: string;
   onChange: (completedAt: string) => void;
@@ -49,7 +52,7 @@ export function FinishDateField({
   return (
     <div role="group" aria-labelledby={`${id}-label`}>
       <p id={`${id}-label`} className="kata-label">
-        ¿Cuándo lo terminaste?
+        {type === 'MOVIE' ? '¿Cuándo la viste?' : '¿Cuándo lo terminaste?'}
       </p>
       <div className="flex flex-wrap gap-1">
         <Chip selected={option === 'today'} onClick={() => choose(confirmedDay(today))}>

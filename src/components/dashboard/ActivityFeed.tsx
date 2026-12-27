@@ -3,7 +3,7 @@ import { MediaCover } from '@/components/media/MediaCover';
 
 import { FadeIn } from '@/components/FadeIn';
 import { useMediaStore } from '@/lib/store';
-import { STATUS_LABELS, STATUS_COLORS } from '@/lib/utils/constants';
+import { statusLabel, STATUS_COLORS } from '@/lib/utils/constants';
 import { Star } from 'lucide-react';
 
 export function ActivityFeed() {
@@ -53,7 +53,7 @@ export function ActivityFeed() {
                       className="w-1.5 h-1.5 rounded-full"
                       style={{ backgroundColor: STATUS_COLORS[item.status] }}
                     />
-                    {STATUS_LABELS[item.status]}
+                    {statusLabel(item.type, item.status)}
                   </span>
                   <span>•</span>
                   <span>{new Date(item.createdAt).toLocaleDateString('es-ES')}</span>

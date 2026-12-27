@@ -2,16 +2,17 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { TextInput } from '@/components/ui/Field';
+import { ProgressBar } from '@/components/ui/ProgressBar';
 import { Skeleton } from '@/components/ui/Skeleton';
 import { useTitleDetails, type TitleDetailsState } from '@/hooks/useTitleDetails';
-import { cleanProgress, sameProgress, type Seasons } from '@/lib/utils/progress';
-import { EpisodePicker } from './EpisodePicker';
+import { cleanProgress, progressPercent, sameProgress, type Seasons } from '@/lib/utils/progress';
+import { EpisodeSelect } from './EpisodeSelect';
 import type { DetailsQuery } from '@/types/details';
 import type { MediaProgress, MediaType } from '@/types/media';
 
-const LABELS: Record<MediaType, { current: string; total: string; totalOf?: string }> = {
+type Labels = { current: string; total: string; totalOf?: string };
+const LABELS: Record<Exclude<MediaType, 'MOVIE'>, Labels> = {
   BOOK: { current: 'Página', total: 'Total de páginas' },
-  MOVIE: { current: 'Minuto', total: 'Duración en minutos' },
   SERIES: { current: 'Episodio', total: 'Total', totalOf: ' de episodios de la temporada' },
   GAME: { current: 'Horas jugadas', total: 'Total estimado' },
 };
@@ -30,10 +31,13 @@ interface ProgressFieldProps {
   media: DetailsQuery;
   value: MediaProgress | null;
   onChange: (progress: MediaProgress | null) => void;
+  /** Si el título del diálogo ya hace la pregunta, solo la oye el lector de pantalla. */
+  hideLegend?: boolean;
 }
 
-export function ProgressField({ media, value, onChange }: ProgressFieldProps) {
-  const name = useId();
+/** Por dónde va una serie, un libro o un juego. Las películas no lo usan. */
+export function ProgressField(props: ProgressFieldProps) {
+  const { media, value, onChange, hideLegend } = props;
   const state = useTitleDetails(media);
   const [initial] = useState(value);
   const [manual, setManual] = useState(false);
@@ -41,31 +45,43 @@ export function ProgressField({ media, value, onChange }: ProgressFieldProps) {
   const seasons = details?.seasons?.filter((s) => s.number > 0 && s.episodes > 0) ?? [];
 
   if (media.type !== 'SERIES' || manual || (!loading && !fits(initial, seasons)))
-    return <NumberFields media={media} value={value} onChange={onChange} state={state} />;
+    return <NumberFields {...props} state={state} />;
 
   return (
     <fieldset>
-      <legend className="kata-label">¿Cuál es el último episodio que has visto?</legend>
+      <Legend hidden={hideLegend} />
       {loading ? (
-        <div role="status" aria-label="Buscando los episodios" className="space-y-2">
-          <Skeleton className="h-9" />
-          <Skeleton className="h-48" />
+        <div
+          role="status"
+          aria-label="Buscando los episodios"
+          className="grid gap-3 min-[380px]:grid-cols-2"
+        >
+          <Skeleton className="h-11" />
+          <Skeleton className="h-11" />
         </div>
       ) : (
-        <EpisodePicker
-          name={name}
+        <EpisodeSelect
           showId={details?.provider === 'tmdb' ? details.externalId : undefined}
           seasons={seasons}
           value={value}
           onChange={onChange}
         />
       )}
-      <Button variant="ghost" size="sm" className="mt-1 -ml-3" onClick={() => setManual(true)}>
+      <Button
+        variant="ghost"
+        size="sm"
+        className="mt-1 -ml-3 text-xs"
+        onClick={() => setManual(true)}
+      >
         Escribirlo a mano
       </Button>
     </fieldset>
   );
 }
+
+const Legend = ({ hidden }: { hidden?: boolean }) => (
+  <legend className={hidden ? 'sr-only' : 'kata-label'}>¿Por dónde vas?</legend>
+);
 
 /** Lo guardado puede contar de otra forma que el catálogo: entonces se deja en números. */
 const fits = (progress: MediaProgress | null, seasons: Seasons) =>
@@ -77,10 +93,11 @@ function NumberFields({
   media,
   value,
   onChange,
+  hideLegend,
   state: { details, loading, error },
 }: ProgressFieldProps & { state: TitleDetailsState }) {
   const id = useId();
-  const { type } = media;
+  const type = media.type as keyof typeof LABELS;
   const isSeries = type === 'SERIES';
   const labels = LABELS[type];
   const clean = type === 'GAME' ? oneDecimal : onlyDigits;
@@ -100,7 +117,6 @@ function NumberFields({
   const savedTotal = !isSeries || season === initial?.season ? initial?.total : undefined;
   const catalogTotal = {
     BOOK: details?.pages,
-    MOVIE: details?.runtimeMinutes,
     GAME: details?.hours?.main,
     SERIES: seasons?.find((s) => s.number === season)?.episodes,
   }[type];
@@ -134,20 +150,24 @@ function NumberFields({
   const over = current !== undefined && !!total && current > total && type !== 'GAME';
   const fromCatalog = totalText === null && savedTotal === undefined && !!catalogTotal;
   const hint = over
-    ? 'Pasa del total indicado. Corrígelo o se guardará sin él.'
+    ? fromCatalog
+      ? 'Tu edición tiene más. Pon su total si quieres, o déjalo así.'
+      : 'Pasa del total indicado. Corrígelo o se guardará sin él.'
     : loading && !shownTotal
       ? 'Buscando el total. Puedes ir escribiendo.'
       : fromCatalog
         ? type === 'GAME'
           ? 'El total es la duración media. Cámbialo o bórralo si quieres.'
-          : 'El total viene del catálogo. Cámbialo si el tuyo es distinto.'
+          : type === 'BOOK'
+            ? 'Las páginas cambian según la edición: pon las de la tuya.'
+            : 'El total viene del catálogo. Cámbialo si el tuyo es distinto.'
         : error && !shownTotal
           ? 'No se ha podido buscar el total. Escríbelo si lo sabes; es opcional.'
           : 'El total es opcional.';
 
   return (
     <fieldset>
-      <legend className="kata-label">¿Por dónde vas?</legend>
+      <Legend hidden={hideLegend} />
       <div className={isSeries ? 'grid grid-cols-3 gap-3' : 'grid grid-cols-2 gap-3'}>
         {isSeries && (
           <div>
@@ -197,6 +217,7 @@ function NumberFields({
           />
         </div>
       </div>
+      <ProgressBar className="mt-3" percent={progressPercent(next)} />
       <p id={`${id}-hint`} role="status" className="mt-2 text-xs text-[var(--text-secondary)]">
         {hint}
       </p>

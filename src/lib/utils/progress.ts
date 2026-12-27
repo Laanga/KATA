@@ -6,19 +6,21 @@ export type Seasons = NonNullable<TitleDetails['seasons']>;
 
 const number = (value: number) => value.toLocaleString('es-ES', { maximumFractionDigits: 1 });
 
-/** «Página 120 de 350», «T2 · Episodio 5 de 10», «Minuto 45 de 120», «12 h jugadas de unas 40». */
+/** Una película se ha visto o no: no se apunta por dónde va. */
+export const hasProgress = (type: MediaType) => type !== 'MOVIE';
+
+/** «Página 120 de 350», «T2 · Episodio 5 de 10», «12 h jugadas de unas 40». */
 export function progressLabel(type: MediaType, { current, total, season }: MediaProgress): string {
   if (type === 'GAME')
     return `${number(current)} h ${current === 1 ? 'jugada' : 'jugadas'}${total ? ` de unas ${number(total)}` : ''}`;
-  const unit = { BOOK: 'Página', MOVIE: 'Minuto', SERIES: 'Episodio' }[type];
+  const unit = type === 'BOOK' ? 'Página' : 'Episodio';
   const where = `${unit} ${number(current)}${total ? ` de ${number(total)}` : ''}`;
   return type === 'SERIES' && season ? `T${season} · ${where}` : where;
 }
 
-/** Versión mínima, para ir junto al estado: «pág. 120», «T2 E5», «min 45», «12 h». */
+/** Versión mínima, para ir junto al estado: «pág. 120», «T2 E5», «12 h». */
 export function shortProgressLabel(type: MediaType, { current, season }: MediaProgress): string {
   if (type === 'BOOK') return `pág. ${number(current)}`;
-  if (type === 'MOVIE') return `min ${number(current)}`;
   if (type === 'GAME') return `${number(current)} h`;
   return `${season ? `T${season} ` : ''}E${number(current)}`;
 }

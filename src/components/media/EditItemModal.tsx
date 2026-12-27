@@ -14,6 +14,7 @@ import { TitleDetailsDialog } from './TitleDetailsDialog';
 import { MediaItem } from '@/types/media';
 import { TYPE_LABELS } from '@/lib/utils/constants';
 import { isInProgress } from '@/lib/utils/dashboard';
+import { hasProgress } from '@/lib/utils/progress';
 import { useMediaStore } from '@/lib/store';
 import toast from 'react-hot-toast';
 import { FolderPlus, Check, Info, Trash2 } from 'lucide-react';
@@ -212,7 +213,7 @@ export function EditItemModal({ item, isOpen, onClose }: EditItemModalProps) {
             />
           </div>
 
-          {isInProgress(formData) && (
+          {isInProgress(formData) && hasProgress(item.type) && (
             <ProgressField
               media={item}
               value={formData.progress}
@@ -221,6 +222,7 @@ export function EditItemModal({ item, isOpen, onClose }: EditItemModalProps) {
           )}
           {formData.status === 'COMPLETED' && (
             <FinishDateField
+              type={item.type}
               value={formData.completedAt}
               onChange={(completedAt) => setFormData({ ...formData, completedAt })}
             />

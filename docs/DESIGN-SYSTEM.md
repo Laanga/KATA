@@ -6,16 +6,16 @@ La fuente de verdad visual es `src/styles/design-system.css`. Los componentes de
 
 Se conserva la tipografía Noto Sans JP, el fondo oscuro y el cristal translúcido. El esmeralda identifica la acción principal y las selecciones. Los colores de categorías se reservan para metadatos e iconos; no redefinen los botones.
 
-| Elemento | Regla |
-| --- | --- |
-| Botones, campos y opciones | Radio de 12 px |
-| Tarjetas | Radio de 20 px |
-| Diálogos | Radio de 24 px; adaptación inferior en móvil |
-| Navegación y filtros | Píldoras |
-| Altura de controles | 36/44/48 px; mínimo táctil de 44 px en móvil |
-| Espaciado | Escala de 4, 8, 12, 16, 24 y 32 px |
-| Títulos | `kata-title-page`, `kata-title-section`, `kata-title-dialog` |
-| Texto y etiquetas | `kata-copy`, `kata-label` |
+| Elemento                   | Regla                                                        |
+| -------------------------- | ------------------------------------------------------------ |
+| Botones, campos y opciones | Radio de 12 px                                               |
+| Tarjetas                   | Radio de 20 px                                               |
+| Diálogos                   | Radio de 24 px; adaptación inferior en móvil                 |
+| Navegación y filtros       | Píldoras                                                     |
+| Altura de controles        | 36/44/48 px; mínimo táctil de 44 px en móvil                 |
+| Espaciado                  | Escala de 4, 8, 12, 16, 24 y 32 px                           |
+| Títulos                    | `kata-title-page`, `kata-title-section`, `kata-title-dialog` |
+| Texto y etiquetas          | `kata-copy`, `kata-label`                                    |
 
 La portada puede utilizar una composición y tipografía de campaña más grandes; sus acciones conservan el mismo componente y variantes.
 
@@ -65,7 +65,7 @@ La valoración usa `StarRating`: cinco estrellas pulsables, puntuaciones enteras
 
 ## Inicio y Perfil
 
-Inicio responde a dos preguntas: con qué sigo y qué empiezo. Los títulos en curso van primero, con portada grande y «Terminado» a un toque (`FinishDialog` puntúa con otro y permite deshacer). Cada uno dice por dónde vas: en series se suma un episodio con un toque y se puede deshacer; lo demás se apunta en `ProgressDialog`. En series, `EpisodePicker` enseña las temporadas y los episodios del catálogo y se toca el último visto; los números a mano quedan para cuando el catálogo no la tiene o cuenta de otra forma. El orden no cambia mientras se está en la página. Después propone un solo pendiente cada vez, y las últimas incorporaciones quedan como miniaturas. Los contadores son accesos a la biblioteca filtrada. `AssistantNotice` presenta la conexión con asistentes hasta que se cierra. Perfil concentra cuenta, distribución de la biblioteca, estadísticas y reseñas. Las gráficas explican sus datos; las incorporaciones por día no se presentan como sesiones ni como historial de cambios. El contenido permanece visible sin animaciones de entrada o desplazamiento.
+Inicio responde a dos preguntas: con qué sigo y qué empiezo. Los títulos en curso van primero, con portada grande y «Terminado» a un toque (`FinishDialog` puntúa con otro y permite deshacer). Cada uno dice por dónde vas: en series se suma un episodio con un toque y se puede deshacer; lo demás se apunta en `ProgressDialog`. En series, `EpisodeSelect` son dos desplegables, temporada y episodio, con los del catálogo; los números a mano quedan para cuando el catálogo no la tiene o cuenta de otra forma. En libros el total del catálogo es solo una propuesta, porque cambia con la edición. Las películas no llevan progreso: están pendientes o vistas (`statusChoices` y `statusLabel`). El orden no cambia mientras se está en la página. Después propone un solo pendiente cada vez, y las últimas incorporaciones quedan como miniaturas. Los contadores son accesos a la biblioteca filtrada. `AssistantNotice` presenta la conexión con asistentes hasta que se cierra. Perfil concentra cuenta, distribución de la biblioteca, estadísticas y reseñas. Las gráficas explican sus datos; las incorporaciones por día no se presentan como sesiones ni como historial de cambios. El contenido permanece visible sin animaciones de entrada o desplazamiento.
 
 `/profile/resumen` reúne lo terminado en un año y crea en el propio dispositivo una imagen para compartir (`summaryImage.ts`). Las fechas que puso la base al guardar se proponen para revisar: `yearSummary.ts` explica cómo se distinguen de las confirmadas.
 

@@ -6,11 +6,11 @@
 
 `KATA_MCP` decide quién puede usarlo. Es una variable solo de servidor; en Vercel hay que volver a desplegar después de cambiarla.
 
-| Valor | Efecto |
-| --- | --- |
-| Sin definir | Apagado: `/mcp`, sus metadatos y la pantalla de permiso responden 404 y Ajustes no muestra nada. |
-| `test` | Solo las cuentas de `KATA_MCP_TESTERS` (UUID separados por comas) pueden dar permiso, usar `/mcp` y ver «Aplicaciones conectadas». Para el resto no existe la pantalla de permiso y `/mcp` responde 403. |
-| `on` | Abierto a todas las cuentas. La portada y Ayuda lo presentan. |
+| Valor       | Efecto                                                                                                                                                                                                   |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Sin definir | Apagado: `/mcp`, sus metadatos y la pantalla de permiso responden 404 y Ajustes no muestra nada.                                                                                                         |
+| `test`      | Solo las cuentas de `KATA_MCP_TESTERS` (UUID separados por comas) pueden dar permiso, usar `/mcp` y ver «Aplicaciones conectadas». Para el resto no existe la pantalla de permiso y `/mcp` responde 403. |
+| `on`        | Abierto a todas las cuentas. La portada y Ayuda lo presentan.                                                                                                                                            |
 
 La guía para conectar está en `/ayuda/conectar` (404 mientras esté apagado). La portada, Ayuda y `sitemap.xml` se generan al compilar: solo lo mencionan si el despliegue se hizo con `KATA_MCP=on`.
 
@@ -27,7 +27,7 @@ La guía para conectar está en `/ayuda/conectar` (404 mientras esté apagado). 
 El token también sirve para llamar directamente a la base de datos, así que los límites están en ella (`202612240001_external_apps.sql`), no solo en las herramientas:
 
 - Puede leer la biblioteca, añadir y modificar títulos, crear colecciones y organizar títulos en ellas.
-- Puede leer y apuntar por dónde va cada título: página, temporada y episodio, minuto u horas jugadas. `kata_update_item` recibe `progress`; lo que se omite se conserva y `null` lo borra.
+- Puede leer y apuntar por dónde va cada título: página, temporada y episodio u horas jugadas. Las películas solo se marcan como pendientes o vistas. `kata_update_item` recibe `progress`; lo que se omite se conserva y `null` lo borra.
 - No puede borrar títulos ni colecciones, vaciar o reemplazar la biblioteca, ver preferencias ni usar los avatares.
 - Al desconectarla en Ajustes deja de tener acceso en el momento, aunque su token no haya caducado.
 
@@ -36,7 +36,7 @@ Supabase no escribe el recurso en `aud`; lo que distingue estos tokens de una se
 ## Publicarlo
 
 1. Hacer una copia de seguridad y aplicar en Supabase `202612240001_external_apps.sql` y `202612240002_external_apps_avatars.sql`. **Hecho el 25/12/2026.**
-2. En Supabase, *Authentication → OAuth Server*: activarlo, permitir el registro dinámico de clientes y poner `/oauth/consent` como ruta de autorización. *Site URL* debe ser la dirección pública de Kata. **Hecho el 25/12/2026.**
+2. En Supabase, _Authentication → OAuth Server_: activarlo, permitir el registro dinámico de clientes y poner `/oauth/consent` como ruta de autorización. _Site URL_ debe ser la dirección pública de Kata. **Hecho el 25/12/2026.**
 3. Definir `KATA_MCP=test` y `KATA_MCP_TESTERS` en Vercel y desplegar. **Hecho el 27/12/2026.**
 4. Conectar dos cuentas distintas y comprobar que ninguna ve datos de la otra y que desconectar funciona. **Hecho el 27/12/2026** con el cliente oficial de MCP y con Claude Code; falta repetirlo desde claude.ai y ChatGPT.
 5. Cambiar a `KATA_MCP=on` y desplegar. **Hecho el 27/12/2026.** `KATA_MCP_TESTERS` ya no tiene efecto y se puede borrar.

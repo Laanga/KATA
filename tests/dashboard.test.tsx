@@ -171,6 +171,25 @@ it('proposes one pending title at a time and starts it with its own status', asy
     expect(updateItem).toHaveBeenCalledWith(expect.any(String), { status: 'PLAYING' }),
   );
 });
+it('marks a pending film as seen without starting it, and can undo', async () => {
+  const film = { type: 'MOVIE', title: 'Dune' } as const;
+  useMediaStore.setState({ items: [makeItem({ ...film, status: 'WANT_TO_WATCH' })] });
+  const updateItem = fakeSave();
+  const view = render(<HomeView assistants={false} />);
+  expect(screen.queryByRole('button', { name: 'Empezar' })).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Ya la he visto' }));
+  expect(await screen.findByRole('dialog', { name: 'Vista' })).toBeInTheDocument();
+  expect(updateItem).toHaveBeenLastCalledWith('1', { status: 'COMPLETED' });
+  fireEvent.click(screen.getByRole('button', { name: 'Deshacer' }));
+  await waitFor(() => expect(toast.success).toHaveBeenCalledWith('Sigue pendiente'));
+  expect(updateItem).toHaveBeenLastCalledWith('1', { status: 'WANT_TO_WATCH' });
+  view.unmount();
+  // Una que ya estaba «en curso» solo se puede dar por vista.
+  useMediaStore.setState({ items: [makeItem({ ...film, status: 'WATCHING' })] });
+  render(<HomeView assistants={false} />);
+  expect(screen.queryByRole('button', { name: /Por dónde vas/ })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Marcar Dune como vista' })).toBeEnabled();
+});
 it('announces the assistants only when they are public, until dismissed', () => {
   const view = render(<HomeView assistants={false} />);
   expect(screen.queryByText(/Claude o ChatGPT/)).toBeNull();
