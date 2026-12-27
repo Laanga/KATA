@@ -1,18 +1,15 @@
-import { Check, Star } from 'lucide-react';
+import { Star } from 'lucide-react';
 import { MediaCover } from '@/components/media/MediaCover';
 import { TYPE_COLORS, TYPE_LABELS } from '@/lib/utils/constants';
 import type { MediaType } from '@/types/media';
-
-const TMDB = 'https://image.tmdb.org/t/p/w342';
-const IGDB = 'https://images.igdb.com/igdb/image/upload/t_cover_big';
-const BOOKS = 'https://covers.openlibrary.org/b/id';
+import { IGDB, OPEN_LIBRARY, TMDB } from './covers';
 
 const TITLES: { title: string; type: MediaType; status: string; rating?: string; cover: string }[] =
   [
     {
       title: 'El viaje de Chihiro',
       type: 'MOVIE',
-      status: 'Completado',
+      status: 'Vista',
       rating: '5',
       cover: `${TMDB}/2RcxjDykOssx4SfqshewyI9vfSl.jpg`,
     },
@@ -20,13 +17,13 @@ const TITLES: { title: string; type: MediaType; status: string; rating?: string;
       title: 'Dune',
       type: 'BOOK',
       status: 'Leyendo',
-      cover: `${BOOKS}/11481354-M.jpg`,
+      cover: `${OPEN_LIBRARY}/11481354-M.jpg`,
     },
     {
       title: 'Hades',
       type: 'GAME',
       status: 'Jugando',
-      rating: '4,5',
+      rating: '4',
       cover: `${IGDB}/cob9kr.jpg`,
     },
     {
@@ -39,8 +36,8 @@ const TITLES: { title: string; type: MediaType; status: string; rating?: string;
     {
       title: 'Parásitos',
       type: 'MOVIE',
-      status: 'Completado',
-      rating: '4,5',
+      status: 'Vista',
+      rating: '4',
       cover: `${TMDB}/4N55tgxDW0RRATyrZHbx0q9HUKv.jpg`,
     },
     {
@@ -97,49 +94,6 @@ export function LibraryPreview() {
           </li>
         ))}
       </ul>
-    </figure>
-  );
-}
-
-/** Conversación de ejemplo con un asistente conectado. */
-export function AssistantPreview() {
-  return (
-    <figure className="kata-panel p-4 sm:p-6">
-      <figcaption className="mb-4 text-xs text-[var(--text-tertiary)]">
-        Conversación de ejemplo
-      </figcaption>
-      <div className="space-y-3 text-sm leading-relaxed">
-        <p className="ml-auto w-fit max-w-[85%] rounded-[var(--kata-radius-card)] bg-white/10 px-4 py-3">
-          <span className="sr-only">Tú: </span>¿Qué veo esta noche? Algo corto y raro.
-        </p>
-        <p className="max-w-[92%] py-1 text-[var(--text-secondary)]">
-          <span className="sr-only">Asistente: </span>
-          En tu Kata le has puesto un 5 a <strong className="text-white">Separación</strong> y un
-          4,5 a <strong className="text-white">Parásitos</strong>. Prueba{' '}
-          <strong className="text-white">Coherence</strong>: ocho amigos, una cena y un cometa. Dura
-          menos de hora y media.
-        </p>
-        <p className="ml-auto w-fit max-w-[85%] rounded-[var(--kata-radius-card)] bg-white/10 px-4 py-3">
-          <span className="sr-only">Tú: </span>Guárdamela.
-        </p>
-        <div className="kata-panel kata-panel--subtle flex items-center gap-3 p-3">
-          <MediaCover
-            src={`${TMDB}/yZP8tg2yX0RGqFwknfCYWuy6bpp.jpg`}
-            alt=""
-            width={40}
-            height={60}
-            className="h-15 w-10 shrink-0 rounded object-cover"
-          />
-          <div className="min-w-0 flex-1">
-            <p className="font-medium">Coherence</p>
-            <p className="text-xs text-[var(--text-secondary)]">Película · Quiero ver</p>
-          </div>
-          <span className="flex items-center gap-1.5 text-xs text-[var(--kata-accent-text)]">
-            <Check size={16} aria-hidden="true" />
-            Guardada
-          </span>
-        </div>
-      </div>
     </figure>
   );
 }
