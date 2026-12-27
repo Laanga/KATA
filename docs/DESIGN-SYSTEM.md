@@ -65,4 +65,10 @@ La valoración usa `StarRating`: cinco estrellas pulsables, puntuaciones enteras
 
 ## Inicio y Perfil
 
-Inicio responde a dos preguntas: con qué sigo y qué empiezo. Los títulos en curso van primero, con portada grande y «Terminado» a un toque (`FinishDialog` puntúa con otro y permite deshacer). Después propone un solo pendiente cada vez, y las últimas incorporaciones quedan como miniaturas. Los contadores son accesos a la biblioteca filtrada. `AssistantNotice` presenta la conexión con asistentes hasta que se cierra. Perfil concentra cuenta, distribución de la biblioteca, estadísticas y reseñas. Las gráficas explican sus datos; las incorporaciones por día no se presentan como sesiones ni como historial de cambios. El contenido permanece visible sin animaciones de entrada o desplazamiento.
+Inicio responde a dos preguntas: con qué sigo y qué empiezo. Los títulos en curso van primero, con portada grande y «Terminado» a un toque (`FinishDialog` puntúa con otro y permite deshacer). Cada uno dice por dónde vas: en series se suma un episodio con un toque y se puede deshacer; lo demás se apunta en `ProgressDialog`. El orden no cambia mientras se está en la página. Después propone un solo pendiente cada vez, y las últimas incorporaciones quedan como miniaturas. Los contadores son accesos a la biblioteca filtrada. `AssistantNotice` presenta la conexión con asistentes hasta que se cierra. Perfil concentra cuenta, distribución de la biblioteca, estadísticas y reseñas. Las gráficas explican sus datos; las incorporaciones por día no se presentan como sesiones ni como historial de cambios. El contenido permanece visible sin animaciones de entrada o desplazamiento.
+
+`/profile/resumen` reúne lo terminado en un año y crea en el propio dispositivo una imagen para compartir (`summaryImage.ts`). Las fechas que puso la base al guardar se proponen para revisar: `yearSummary.ts` explica cómo se distinguen de las confirmadas.
+
+## Ficha del título
+
+`TitleDetailsDialog` enseña sinopsis, duración, temporadas, páginas u horas y dónde verlo en España. Se abre tocando la portada en Buscar y Descubrir, o desde Editar. Guardar sigue estando fuera de la ficha, con los mismos toques. Los datos se piden al abrirla y no se guardan. «Datos de dónde ver: JustWatch» y el nombre del catálogo son obligatorios.

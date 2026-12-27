@@ -8,6 +8,7 @@ import { useState } from 'react';
 import { Search, Loader2, Plus, CheckCircle, BookOpen, Film, Tv, Gamepad2 } from 'lucide-react';
 import { AddItemModal } from '@/components/media/AddItemModal';
 import { EditItemModal } from '@/components/media/EditItemModal';
+import { TitleDetailsDialog } from '@/components/media/TitleDetailsDialog';
 import { useOnboarding } from '@/components/OnboardingProvider';
 import { useRouter } from 'next/navigation';
 import { track } from '@vercel/analytics';
@@ -106,6 +107,7 @@ function SearchContent({
   } = useMediaSearch(initialType);
   const [selectedResult, setSelectedResult] = useState<UnifiedResult | null>(null);
   const [editItem, setEditItem] = useState<MediaItem | null>(null);
+  const [opened, setOpened] = useState<UnifiedResult | null>(null);
   const visibleResults = results;
   const isInLibrary = (result: UnifiedResult) =>
     items.find((item) => sameMedia(item, result)) || null;
@@ -114,6 +116,7 @@ function SearchContent({
     if (!result.title) return;
     const existing = isInLibrary(result);
     if (existing) {
+      setOpened(null);
       if (guided) {
         if (guideBusy) return;
         setGuideBusy(true);
@@ -126,6 +129,9 @@ function SearchContent({
     }
     setSelectedResult(result);
   };
+
+  const saveLabel = (inLibrary: boolean) =>
+    !inLibrary ? 'Guardar' : guided ? 'Usar este' : 'Editar';
 
   const counts = (['BOOK', 'MOVIE', 'SERIES', 'GAME'] as MediaType[]).reduce(
     (acc, t) => {
@@ -152,7 +158,7 @@ function SearchContent({
             <h1 className="kata-title-page">Empieza por algo que te guste.</h1>
             <p className="text-sm text-[var(--text-secondary)] mt-2">
               {results.length
-                ? 'Toca un título para guardarlo. Podrás cambiar su estado cuando quieras.'
+                ? 'Guarda el que quieras. Podrás cambiar su estado más adelante.'
                 : 'Busca algo que estés disfrutando o que quieras descubrir.'}
             </p>
           </section>
@@ -267,14 +273,14 @@ function SearchContent({
                   delay={Math.min(index * 0.03, 0.4)}
                 >
                   <MediaButton
-                    onClick={() => handleSelect(result)}
-                    disabled={guideBusy}
-                    aria-label={`${inLib ? (guided ? 'Usar' : 'Editar') : 'Añadir'} ${result.title}`}
+                    onClick={() => setOpened(result)}
+                    aria-label={`Ver ficha de ${result.title}${inLib ? ', en tu biblioteca' : ''}`}
                     className="group aspect-[2/3]"
                   >
                     <MediaCover
                       src={result.coverUrl || ''}
                       alt=""
+                      fallback="/placeholder-card.svg"
                       fill
                       sizes="(max-width:768px) 45vw, 220px"
                       className="object-cover"
@@ -321,20 +327,24 @@ function SearchContent({
                           ))}
                         </div>
                       )}
-                      <div
-                        className={`mt-3 flex items-center gap-2 text-xs font-medium uppercase tracking-wider ${
-                          inLib ? 'text-[var(--accent-primary)]' : 'text-white/80'
-                        }`}
-                      >
-                        {inLib ? <CheckCircle size={14} /> : <Plus size={14} />}
-                        {inLib
-                          ? guided
-                            ? 'Usar este título'
-                            : 'En tu biblioteca'
-                          : 'Guardar título'}
-                      </div>
+                      {inLib && (
+                        <p className="mt-2 text-xs font-medium text-[var(--accent-primary)]">
+                          En tu biblioteca
+                        </p>
+                      )}
                     </div>
                   </MediaButton>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="mt-2 w-full"
+                    disabled={guideBusy}
+                    onClick={() => handleSelect(result)}
+                    aria-label={`${saveLabel(!!inLib)}: ${result.title}`}
+                  >
+                    {!inLib && <Plus size={14} aria-hidden="true" />}
+                    {saveLabel(!!inLib)}
+                  </Button>
                 </FadeIn>
               );
             })}
@@ -385,6 +395,32 @@ function SearchContent({
         )}
       </main>
 
+      {/* Un solo diálogo a la vez: si se cancela al guardar, se vuelve a la ficha. */}
+      {opened && !selectedResult && !editItem && (
+        <TitleDetailsDialog
+          media={{ ...opened, releaseYear: opened.year }}
+          onClose={() => setOpened(null)}
+          actions={
+            <>
+              {isInLibrary(opened) && (
+                <p className="flex items-center gap-2 text-sm text-emerald-300 sm:mr-auto">
+                  <CheckCircle size={16} aria-hidden="true" />
+                  Ya está en tu biblioteca
+                </p>
+              )}
+              <Button
+                variant={isInLibrary(opened) && !guided ? 'secondary' : 'primary'}
+                disabled={guideBusy}
+                onClick={() => handleSelect(opened)}
+              >
+                {!isInLibrary(opened) && <Plus size={16} aria-hidden="true" />}
+                {saveLabel(!!isInLibrary(opened))}
+              </Button>
+            </>
+          }
+        />
+      )}
+
       {/* Add modal */}
       {selectedResult && !editItem && (
         <AddItemModal
@@ -392,7 +428,10 @@ function SearchContent({
           onClose={() => setSelectedResult(null)}
           prefilledType={selectedResult.type}
           gentle={guided}
-          onSaved={guided ? saved : undefined}
+          onSaved={(item) => {
+            setOpened(null);
+            return guided ? saved(item) : undefined;
+          }}
           initialData={{
             title: selectedResult.title,
             provider: selectedResult.provider,

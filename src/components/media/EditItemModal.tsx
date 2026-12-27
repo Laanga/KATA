@@ -8,11 +8,15 @@ import { Button } from '@/components/ui/Button';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
 import { StatusPicker } from './StatusPicker';
 import { RatingInput } from './RatingInput';
+import { ProgressField } from './ProgressField';
+import { FinishDateField } from './FinishDateField';
+import { TitleDetailsDialog } from './TitleDetailsDialog';
 import { MediaItem } from '@/types/media';
 import { TYPE_LABELS } from '@/lib/utils/constants';
+import { isInProgress } from '@/lib/utils/dashboard';
 import { useMediaStore } from '@/lib/store';
 import toast from 'react-hot-toast';
-import { FolderPlus, Check, Trash2 } from 'lucide-react';
+import { FolderPlus, Check, Info, Trash2 } from 'lucide-react';
 import { MediaCover as Image } from './MediaCover';
 
 interface EditItemModalProps {
@@ -24,6 +28,7 @@ interface EditItemModalProps {
 export function EditItemModal({ item, isOpen, onClose }: EditItemModalProps) {
   const [isSaving, setIsSaving] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [showsDetails, setShowsDetails] = useState(false);
   const updateItem = useMediaStore((state) => state.updateItem);
   const deleteItem = useMediaStore((state) => state.deleteItem);
   const collections = useMediaStore((state) => state.collections);
@@ -35,6 +40,8 @@ export function EditItemModal({ item, isOpen, onClose }: EditItemModalProps) {
     status: item.status,
     rating: item.rating,
     review: item.review || '',
+    progress: item.progress ?? null,
+    completedAt: item.completedAt ?? '',
   });
 
   const [isUpdatingCollections, setIsUpdatingCollections] = useState(false);
@@ -69,6 +76,14 @@ export function EditItemModal({ item, isOpen, onClose }: EditItemModalProps) {
         status: formData.status,
         rating: formData.rating,
         review: formData.review,
+        // Solo lo que ha cambiado: así no se toca la fecha que pone la base al completar.
+        ...(JSON.stringify(formData.progress) !== JSON.stringify(item.progress ?? null) && {
+          progress: formData.progress,
+        }),
+        ...(formData.status === 'COMPLETED' &&
+          formData.completedAt !== (item.completedAt ?? '') && {
+            completedAt: formData.completedAt,
+          }),
       });
       toast.success(`"${item.title}" actualizado`);
       onClose();
@@ -102,6 +117,9 @@ export function EditItemModal({ item, isOpen, onClose }: EditItemModalProps) {
         confirmText="Eliminar"
       />
     );
+
+  if (showsDetails)
+    return <TitleDetailsDialog media={item} onClose={() => setShowsDetails(false)} />;
 
   return (
     <Modal
@@ -156,6 +174,17 @@ export function EditItemModal({ item, isOpen, onClose }: EditItemModalProps) {
                   ))}
                 </div>
               )}
+
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="mt-2 -ml-3"
+                onClick={() => setShowsDetails(true)}
+              >
+                <Info size={16} aria-hidden="true" />
+                Ver ficha
+              </Button>
             </div>
           </div>
         </div>
@@ -168,9 +197,34 @@ export function EditItemModal({ item, isOpen, onClose }: EditItemModalProps) {
             <StatusPicker
               type={item.type}
               value={formData.status}
-              onChange={(status) => setFormData({ ...formData, status })}
+              onChange={(status) =>
+                setFormData({
+                  ...formData,
+                  status,
+                  completedAt:
+                    status !== 'COMPLETED'
+                      ? ''
+                      : item.status === 'COMPLETED'
+                        ? (item.completedAt ?? '')
+                        : new Date().toISOString(),
+                })
+              }
             />
           </div>
+
+          {isInProgress(formData) && (
+            <ProgressField
+              media={item}
+              value={formData.progress}
+              onChange={(progress) => setFormData({ ...formData, progress })}
+            />
+          )}
+          {formData.status === 'COMPLETED' && (
+            <FinishDateField
+              value={formData.completedAt}
+              onChange={(completedAt) => setFormData({ ...formData, completedAt })}
+            />
+          )}
 
           {/* Rating */}
           <div>

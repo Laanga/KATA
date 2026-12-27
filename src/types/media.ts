@@ -13,6 +13,16 @@ export type MediaStatus =
   | 'WANT_TO_WATCH'
   | 'WATCHING'; // Movies/Series (shares COMPLETED, DROPPED)
 
+/**
+ * Por dónde va: página (libros), episodio de una temporada (series), minuto (películas) u horas
+ * jugadas (juegos). `total` va en la misma unidad; en series, son los episodios de esa temporada.
+ */
+export interface MediaProgress {
+  current: number;
+  total?: number;
+  season?: number;
+}
+
 export interface MediaItem {
   id: string;
   title: string;
@@ -23,7 +33,10 @@ export interface MediaItem {
 
   provider?: MediaProvider;
   externalId?: string;
+  /** Al actualizar, la cadena vacía significa «terminado, pero no sé cuándo». */
   completedAt?: string;
+  /** `null` al actualizar borra el progreso guardado. */
+  progress?: MediaProgress | null;
 
   // Optional metadata
   author?: string; // Books

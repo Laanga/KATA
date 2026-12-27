@@ -292,6 +292,66 @@ it('updates and organizes only owned titles', async () => {
   expect(db.tables.media_items_collections).toHaveLength(1);
 });
 
+it('reads and sets progress without losing the rest of the metadata', async () => {
+  const dune = db.tables.media_items.find((r) => r.title === 'Dune')!;
+  const set = (id: unknown, progress: unknown) => call('kata_update_item', { id, progress });
+  const first = await set(dune.id, { current: 120, total: 350 });
+  expect(first.data.after).toMatchObject({
+    status: 'READING',
+    progress: { current: 120, total: 350 },
+  });
+  expect(dune.metadata).toEqual({
+    author: 'Frank Herbert',
+    progress: { current: 120, total: 350 },
+  });
+  // El total se conserva si no se menciona, se quita con null y no se cree si se queda corto.
+  expect((await set(dune.id, { current: 130 })).data.after.progress).toEqual({
+    current: 130,
+    total: 350,
+  });
+  expect((await set(dune.id, { current: 400 })).data.after.progress).toEqual({ current: 400 });
+  await set(dune.id, { current: 10, total: 350 });
+  expect((await set(dune.id, { current: 11, total: null })).data.after.progress).toEqual({
+    current: 11,
+  });
+  // Cambiar otra cosa no toca el progreso, y terminar tampoco.
+  await call('kata_update_item', { id: dune.id, status: 'COMPLETED', rating: 5 });
+  expect(dune.metadata).toEqual({ author: 'Frank Herbert', progress: { current: 11 } });
+  const listed = await call('kata_search_library', { text: 'dune' });
+  expect(listed.data.items[0].progress).toEqual({ current: 11 });
+  await set(dune.id, null);
+  expect(dune.metadata).toEqual({ author: 'Frank Herbert' });
+});
+
+it('keeps the season of a series and rejects progress that does not fit the type', async () => {
+  const wire = db.tables.media_items.find((r) => r.title === 'The Wire')!;
+  const dune = db.tables.media_items.find((r) => r.title === 'Dune')!;
+  const foreign = db.tables.media_items.find((r) => r.user_id === OTHER)!;
+  const set = (id: unknown, progress: unknown) => call('kata_update_item', { id, progress });
+  await set(wire.id, { current: 4, total: 12, season: 2 });
+  expect((await set(wire.id, { current: 5 })).data.after.progress).toEqual({
+    current: 5,
+    total: 12,
+    season: 2,
+  });
+  // El total era el de la segunda temporada.
+  expect((await set(wire.id, { current: 1, season: 3 })).data.after.progress).toEqual({
+    current: 1,
+    season: 3,
+  });
+  for (const [id, progress] of [
+    [dune.id, { current: 3, season: 1 }],
+    [dune.id, { current: 3.5 }],
+    [dune.id, { current: 400, total: 350 }],
+    [dune.id, { current: -1 }],
+    [dune.id, { current: 3, total: 0 }],
+    [foreign.id, { current: 3 }],
+  ])
+    expect((await set(id, progress)).isError).toBe(true);
+  expect(dune.metadata).toEqual({ author: 'Frank Herbert' });
+  expect(foreign.metadata).toEqual({});
+});
+
 it('can stop using the film catalogue without breaking the rest', async () => {
   vi.stubEnv('KATA_MCP_TMDB', 'off');
   expect((await call('kata_search_catalog', { type: 'SERIES', query: 'x' })).isError).toBe(true);

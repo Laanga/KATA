@@ -2,11 +2,12 @@ import { createClient } from './client';
 import { getSessionUser } from './session';
 import type { MediaItem } from '@/types/media';
 import type { LibraryBackup } from '@/lib/utils/libraryTransfer';
-import type { Json } from '@/types/supabase';
+import type { Database, Json } from '@/types/supabase';
 import {
   dbRowToMediaItem,
   mediaItemToDbInsert,
   mediaItemToDbUpdate,
+  touchesMetadata,
   type MediaMetadata,
 } from '@/types/supabase';
 
@@ -87,7 +88,29 @@ class MediaDatabase {
       throw error;
     }
 
-    return dbRowToMediaItem(data);
+    return dbRowToMediaItem(await this.keepFinishDate(data, item.completedAt));
+  }
+
+  /**
+   * Al pasar a completado, la base pone la fecha de hoy. Si se ha elegido otra (o ninguna), se
+   * corrige después, cuando el estado ya no cambia.
+   */
+  private async keepFinishDate(
+    row: Database['public']['Tables']['media_items']['Row'],
+    completedAt: string | undefined,
+  ) {
+    if (completedAt === undefined || row.status !== 'COMPLETED') return row;
+    const wanted = completedAt ? Date.parse(completedAt) : null;
+    if ((row.completed_at ? Date.parse(row.completed_at) : null) === wanted) return row;
+    const { data, error } = await this.getClient()
+      .from('media_items')
+      .update({ completed_at: completedAt || null })
+      .eq('id', row.id)
+      .eq('user_id', row.user_id)
+      .select()
+      .single();
+    if (error) throw error;
+    return data;
   }
 
   /**
@@ -102,13 +125,8 @@ class MediaDatabase {
     }
 
     // El metadata actual solo hace falta para fusionarlo cuando cambia alguno de sus campos.
-    const touchesMetadata =
-      updates.author !== undefined ||
-      updates.platform !== undefined ||
-      updates.releaseYear !== undefined ||
-      updates.genres !== undefined;
     let metadata: MediaMetadata | undefined;
-    if (touchesMetadata) {
+    if (touchesMetadata(updates)) {
       const { data: currentData, error: metadataError } = await supabase
         .from('media_items')
         .select('metadata')
@@ -131,7 +149,7 @@ class MediaDatabase {
 
     if (error) throw error;
 
-    return dbRowToMediaItem(data);
+    return dbRowToMediaItem(await this.keepFinishDate(data, updates.completedAt));
   }
 
   /**

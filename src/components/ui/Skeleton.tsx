@@ -251,12 +251,14 @@ export function CardRowSkeleton({ label }: { label: string }) {
   return (
     <div role="status" aria-label={label} className="flex gap-3 sm:gap-4 overflow-hidden pb-4">
       {Array.from({ length: 6 }).map((_, i) => (
-        <div key={i} className="kata-panel kata-panel--subtle w-40 sm:w-48 shrink-0 p-0">
-          <Skeleton className="aspect-[2/3] rounded-t-[var(--kata-radius-card)]" />
-          <div className="space-y-3 p-3">
-            <Skeleton className="h-12" />
-            <Skeleton className="h-11 sm:h-9" />
+        <div key={i} className="w-40 sm:w-48 shrink-0 space-y-2">
+          <div className="kata-panel kata-panel--subtle p-0">
+            <Skeleton className="aspect-[2/3] rounded-t-[var(--kata-radius-card)]" />
+            <div className="p-3">
+              <Skeleton className="h-19" />
+            </div>
           </div>
+          <Skeleton className="h-11 sm:h-9" />
         </div>
       ))}
     </div>

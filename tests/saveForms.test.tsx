@@ -76,7 +76,9 @@ it('sends an explicit empty review and retains the form when editing fails', asy
   const updateItem = vi.fn().mockRejectedValue(new Error('offline'));
   useMediaStore.setState({ items: [item], updateItem });
   render(<EditItemModal item={item} isOpen onClose={onClose} />);
-  fireEvent.change(screen.getByRole('textbox'), { target: { value: '' } });
+  fireEvent.change(screen.getByRole('textbox', { name: 'Reseña / Notas' }), {
+    target: { value: '' },
+  });
   fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
   await waitFor(() =>
     expect(updateItem).toHaveBeenCalledWith('id', expect.objectContaining({ review: '' })),

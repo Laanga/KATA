@@ -4,11 +4,13 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { findGoogleBook, searchCatalog } from '@/lib/api/catalog';
 import { VALID_STATUSES } from '@/lib/utils/constants';
 import { sameMedia } from '@/lib/utils/mediaIdentity';
+import { cleanProgress } from '@/lib/utils/progress';
 import {
   dbRowToMediaItem,
   mediaItemToDbInsert,
   mediaItemToDbUpdate,
   type Database,
+  type MediaMetadata,
 } from '@/types/supabase';
 import type { MediaItem, MediaProvider, MediaStatus, MediaType } from '@/types/media';
 
@@ -45,6 +47,28 @@ const rating = z
   .max(5)
   .refine((n) => Number.isInteger(n * 2), 'La nota va de 0 a 5 en pasos de 0,5');
 
+const progressInput = z
+  .object({
+    current: z
+      .number()
+      .min(0)
+      .max(100_000)
+      .describe('Página (libros), episodio (series), minuto (películas) u horas jugadas (juegos)'),
+    total: z
+      .number()
+      .min(1)
+      .max(100_000)
+      .nullable()
+      .optional()
+      .describe(
+        'Total en la misma unidad; en series, episodios de esa temporada. Omítelo si no lo sabes; null lo quita',
+      ),
+    season: z.number().int().min(1).max(1000).optional().describe('Temporada, solo en series'),
+  })
+  .nullable()
+  .optional()
+  .describe('Por dónde va. null lo borra. Lo que se omite se conserva. No cambia el estado');
+
 const ok = (data: unknown) => ({
   content: [{ type: 'text' as const, text: JSON.stringify(data) }],
 });
@@ -71,6 +95,23 @@ const safe =
 const inCatalog = (type: MediaType) =>
   process.env.KATA_MCP_TMDB !== 'off' || type === 'BOOK' || type === 'GAME';
 
+/** Une lo indicado con lo guardado; devuelve un texto si no es válido para ese tipo. */
+function mergeProgress(
+  { type, progress: saved }: MediaItem,
+  input: { current: number; total?: number | null; season?: number },
+) {
+  if (type !== 'SERIES' && input.season !== undefined) return 'season solo se usa en series';
+  if (type !== 'GAME' && ![input.current, input.total ?? 0].every(Number.isInteger))
+    return 'Solo los juegos admiten decimales en el progreso';
+  if (type !== 'GAME' && input.total && input.current > input.total)
+    return 'current no puede ser mayor que total';
+  const season = input.season ?? saved?.season;
+  // El total guardado de una serie es el de su temporada: no vale para otra.
+  const kept = season === saved?.season ? saved?.total : undefined;
+  const total = input.total === undefined ? kept : (input.total ?? undefined);
+  return cleanProgress(type, { current: input.current, total, season });
+}
+
 /** Representación compacta de un título para el asistente. */
 function compact(item: MediaItem) {
   return {
@@ -84,6 +125,7 @@ function compact(item: MediaItem) {
     author: item.author,
     platform: item.platform,
     review: item.review,
+    progress: item.progress ?? undefined,
     added: item.createdAt.slice(0, 10),
     completed: item.completedAt?.slice(0, 10),
   };
@@ -208,6 +250,7 @@ export function createKataServer(ctx: KataContext) {
         'Kata es la biblioteca personal del usuario de películas, series, libros y videojuegos, con estado, nota de 0 a 5 y reseñas.',
         'Para recomendar, llama primero a kata_profile, no recomiendes títulos que ya estén en la biblioteca y usa kata_search_catalog para comprobar que existen.',
         'Estados: películas y series WANT_TO_WATCH/WATCHING; libros WANT_TO_READ/READING; juegos WANT_TO_PLAY/PLAYING; todos COMPLETED; DROPPED en todos menos películas.',
+        'progress indica por dónde va: página, episodio y temporada, minuto u horas jugadas, según el tipo. Se actualiza con kata_update_item.',
         'Antes de añadir, busca el título con kata_search_catalog y pasa provider y external_id para guardar portada y géneros. Entre ediciones del mismo libro, elige una con has_cover.',
       ].join(' '),
     },
@@ -453,12 +496,13 @@ export function createKataServer(ctx: KataContext) {
     {
       title: 'Actualizar un título',
       description:
-        'Cambia el estado, la nota o la reseña de un título de la biblioteca (id de kata_search_library). rating null quita la nota; review vacío quita la reseña.',
+        'Cambia el estado, la nota, la reseña o el progreso (por dónde va) de un título de la biblioteca (id de kata_search_library). rating null quita la nota; review vacío quita la reseña; progress null quita el progreso.',
       inputSchema: {
         id: z.uuid(),
         status: z.enum(STATUSES).optional(),
         rating: rating.nullable().optional(),
         review: z.string().max(500).optional(),
+        progress: progressInput,
       },
       annotations: {
         readOnlyHint: false,
@@ -467,7 +511,7 @@ export function createKataServer(ctx: KataContext) {
         openWorldHint: false,
       },
     },
-    safe(async ({ id, status, rating: newRating, review }) => {
+    safe(async ({ id, status, rating: newRating, review, progress }) => {
       const row = await loadItem(ctx, id);
       if (!row) return fail('No existe ese título en la biblioteca');
       const current = dbRowToMediaItem(row);
@@ -479,10 +523,16 @@ export function createKataServer(ctx: KataContext) {
       if (status) updates.status = status;
       if (newRating !== undefined) updates.rating = newRating;
       if (review !== undefined) updates.review = review;
+      if (progress === null) updates.progress = null;
+      else if (progress) {
+        const merged = mergeProgress(current, progress);
+        if (typeof merged === 'string') return fail(merged);
+        updates.progress = merged;
+      }
       if (!Object.keys(updates).length) return fail('No hay cambios que aplicar');
       const { data, error } = await ctx.db
         .from('media_items')
-        .update(mediaItemToDbUpdate(updates))
+        .update(mediaItemToDbUpdate(updates, (row.metadata ?? {}) as MediaMetadata))
         .eq('user_id', ctx.userId)
         .eq('id', id)
         .select()
