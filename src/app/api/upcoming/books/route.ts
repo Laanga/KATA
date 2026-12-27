@@ -2,6 +2,7 @@ import { providerFetch } from '@/lib/api/providerFetch';
 import type { GoogleBookVolume, OpenLibraryWork } from '@/types/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { authorizeApi } from '@/lib/api/authorize';
+import { isReadableTitle } from '@/lib/media/results';
 
 export async function GET(request: NextRequest) {
   const denied = await authorizeApi();
@@ -29,31 +30,21 @@ export async function GET(request: NextRequest) {
   const currentYear = new Date().getFullYear();
   const minYear = currentYear - yearsBack;
 
-  // Intentar primero con Google Books
-  const googleResults = await fetchFromGoogleBooks(minYear, currentYear, genre);
-
-  if (googleResults.length > 0) {
-    return NextResponse.json({
-      results: googleResults,
-      availableGenres: getBookGenres(),
-    });
-  }
-
-  // Fallback a Open Library
-  let openLibraryResults: GoogleBookVolume[];
+  // Open Library ordena por lectores; Google Books solo por fecha, y ahí apenas hay libros conocidos.
+  let results: GoogleBookVolume[] = [];
   try {
-    openLibraryResults = await fetchFromOpenLibrary(minYear, genre);
-  } catch {
+    results = await fetchFromOpenLibrary(minYear, currentYear, genre);
+  } catch (error) {
+    console.error('Error fetching from Open Library:', error);
+  }
+  if (!results.length) results = await fetchFromGoogleBooks(minYear, currentYear, genre);
+  if (!results.length)
     return NextResponse.json(
       { error: 'El catálogo de libros no está disponible. Inténtalo de nuevo.' },
       { status: 502 },
     );
-  }
 
-  return NextResponse.json({
-    results: openLibraryResults,
-    availableGenres: getBookGenres(),
-  });
+  return NextResponse.json({ results, availableGenres: getBookGenres() });
 }
 
 async function fetchFromGoogleBooks(
@@ -68,7 +59,7 @@ async function fetchFromGoogleBooks(
 
   if (genre && genre !== 'ALL') {
     // Buscar por el género específico
-    queries = [`subject:${genre.toLowerCase()}`];
+    queries = [`subject:"${genre.toLowerCase().replaceAll('_', ' ')}"`];
   } else {
     // Queries variadas para obtener diversidad
     queries = [
@@ -77,7 +68,7 @@ async function fetchFromGoogleBooks(
       'subject:fantasy',
       'subject:mystery',
       'subject:romance',
-      'subject:science+fiction',
+      'subject:"science fiction"',
     ];
   }
 
@@ -146,91 +137,40 @@ async function fetchFromGoogleBooks(
 
 async function fetchFromOpenLibrary(
   minYear: number,
+  maxYear: number,
   genre?: string | null,
 ): Promise<GoogleBookVolume[]> {
-  try {
-    // Open Library - buscar libros recientes y populares
-    let url: string;
+  // El mínimo de lectores deja fuera apuntes y autopublicaciones; al empezar el año hay menos.
+  const readers = minYear === maxYear ? 5 : 20;
+  const query = [
+    `first_publish_year:[${minYear} TO ${maxYear}]`,
+    `readinglog_count:[${readers} TO *]`,
+  ];
+  const subject = getBookGenres()
+    .find((g) => g.id === genre)
+    ?.id.replaceAll('_', ' ');
+  if (subject) query.push(`subject:"${subject}"`);
 
-    if (genre && genre !== 'ALL') {
-      // Buscar por subject/género
-      url = `https://openlibrary.org/subjects/${genre.toLowerCase()}.json?limit=40`;
-    } else {
-      // Buscar libros populares/trending
-      url = `https://openlibrary.org/trending/daily.json?limit=40`;
-    }
+  const url = new URL('https://openlibrary.org/search.json');
+  url.searchParams.set('q', query.join(' '));
+  url.searchParams.set('sort', 'trending');
+  url.searchParams.set('fields', 'key,title,author_name,first_publish_year,cover_i,subject');
+  url.searchParams.set('limit', '40');
+  const response = await providerFetch(url, { next: { revalidate: 3600 } });
+  if (!response.ok) throw new Error(`Open Library respondió ${response.status}`);
+  const data: { docs?: OpenLibraryWork[] } = await response.json();
 
-    const response = await providerFetch(url, { next: { revalidate: 3600 } });
-
-    if (!response.ok) {
-      // Fallback a búsqueda general
-      const searchUrl = `https://openlibrary.org/search.json?q=${genre || 'fiction'}&sort=new&limit=40`;
-      const searchResponse = await providerFetch(searchUrl, { next: { revalidate: 3600 } });
-
-      if (!searchResponse.ok) throw new Error('El catálogo de libros no está disponible');
-
-      const searchData = await searchResponse.json();
-      return processOpenLibrarySearch(searchData.docs || [], minYear);
-    }
-
-    const data = await response.json();
-
-    // El formato varía según el endpoint
-    if (data.works) {
-      // Formato de /subjects/
-      return processOpenLibraryWorks(data.works, minYear);
-    } else if (data.docs) {
-      // Formato de search
-      return processOpenLibrarySearch(data.docs, minYear);
-    }
-
-    return [];
-  } catch (error) {
-    console.error('Error fetching from Open Library:', error);
-    throw error;
-  }
-}
-
-function processOpenLibraryWorks(works: OpenLibraryWork[], minYear: number): GoogleBookVolume[] {
-  return works
-    .filter((work: OpenLibraryWork) => {
-      const pubYear = work.first_publish_year;
-      return !!pubYear && pubYear >= minYear && pubYear <= new Date().getFullYear(); // Incluir si no tiene año o es reciente
-    })
-    .filter((work: OpenLibraryWork) => work.cover_id || work.cover_i)
+  return (data.docs ?? [])
+    .filter((book) => book.cover_i && isReadableTitle(book.title))
     .slice(0, 30)
-    .map((work: OpenLibraryWork) => ({
-      id: work.key,
-      volumeInfo: {
-        title: work.title,
-        authors: work.authors?.map((a) => a.name) || [],
-        publishedDate: work.first_publish_year?.toString(),
-        categories: work.subject?.slice(0, 3),
-        imageLinks: {
-          thumbnail: `https://covers.openlibrary.org/b/id/${work.cover_id || work.cover_i}-M.jpg`,
-        },
-      },
-    }));
-}
-
-function processOpenLibrarySearch(docs: OpenLibraryWork[], minYear: number): GoogleBookVolume[] {
-  return docs
-    .filter((book: OpenLibraryWork) => {
-      const pubYear = book.first_publish_year;
-      return !!pubYear && pubYear >= minYear && pubYear <= new Date().getFullYear();
-    })
-    .filter((book: OpenLibraryWork) => book.cover_i)
-    .slice(0, 30)
-    .map((book: OpenLibraryWork) => ({
+    .map((book) => ({
       id: book.key,
       volumeInfo: {
         title: book.title,
         authors: book.author_name,
         publishedDate: book.first_publish_year?.toString(),
         categories: book.subject?.slice(0, 3),
-        imageLinks: {
-          thumbnail: `https://covers.openlibrary.org/b/id/${book.cover_i}-M.jpg`,
-        },
+        imageLinks: { thumbnail: `https://covers.openlibrary.org/b/id/${book.cover_i}-L.jpg` },
       },
     }));
 }

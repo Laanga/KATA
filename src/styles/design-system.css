@@ -428,6 +428,23 @@
     border-radius: var(--kata-radius-card);
     box-shadow: var(--kata-shadow-raised);
   }
+  /* Barra inferior: casi opaca, porque pasa por encima de portadas y texto. */
+  .kata-dock {
+    background: var(--kata-surface-raised);
+    border: 1px solid var(--kata-border);
+    border-radius: var(--kata-radius-pill);
+    box-shadow: var(--kata-shadow-raised);
+  }
+  /* Buscador y filtros de Biblioteca: superficie propia solo donde se quedan fijos. */
+  @media (min-width: 1024px) {
+    .kata-toolbar {
+      padding: var(--kata-space-3);
+      background: var(--kata-surface-raised);
+      border: 1px solid var(--kata-border);
+      border-radius: var(--kata-radius-card);
+      box-shadow: var(--kata-shadow-soft);
+    }
+  }
   .kata-section-label {
     font-size: 0.75rem;
     font-weight: 600;
@@ -537,5 +554,50 @@
     .kata-rating-icon {
       transition: none;
     }
+  }
+}
+
+/* Texto largo de ayuda, privacidad y términos. */
+@layer components {
+  .kata-prose > * + * {
+    margin-top: var(--kata-space-3);
+  }
+  .kata-prose :is(p, li) {
+    color: var(--text-secondary);
+    line-height: 1.65;
+  }
+  .kata-prose :is(ul, ol) {
+    padding-left: 1.25rem;
+    list-style: disc;
+  }
+  .kata-prose ol {
+    list-style: decimal;
+  }
+  .kata-prose li + li {
+    margin-top: var(--kata-space-2);
+  }
+  .kata-prose li::marker {
+    color: var(--kata-accent);
+  }
+  .kata-prose a {
+    color: var(--kata-accent-text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .kata-prose a:focus-visible {
+    outline: 2px solid var(--kata-accent-hover);
+    outline-offset: 3px;
+  }
+  .kata-prose code {
+    display: inline-block;
+    max-width: 100%;
+    padding: 0.625rem 0.875rem;
+    overflow-wrap: anywhere;
+    background: var(--kata-surface-soft);
+    border: 1px solid var(--kata-border);
+    border-radius: var(--kata-radius-control);
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    user-select: all;
   }
 }

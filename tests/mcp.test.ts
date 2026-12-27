@@ -64,7 +64,11 @@ const db = vi.hoisted(() => {
       const rows = (tables[this.table] ??= []);
       let out: Row[];
       if (this.op === 'insert') {
-        const row: Row = { id: randomUUID(), created_at: new Date().toISOString(), ...this.payload };
+        const row: Row = {
+          id: randomUUID(),
+          created_at: new Date().toISOString(),
+          ...this.payload,
+        };
         if (this.table === 'media_items') {
           const dup = rows.some(
             (r) =>
@@ -132,7 +136,10 @@ async function rpc(method: string, params: Row = {}, secret = SECRET) {
   const response = await POST(
     new Request(`https://kata.test/api/mcp/${secret}`, {
       method: 'POST',
-      headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+      },
       body: JSON.stringify({ jsonrpc: '2.0', id: ++rpcId, method, params }),
     }),
     { params: Promise.resolve({ secret }) },
@@ -142,7 +149,10 @@ async function rpc(method: string, params: Row = {}, secret = SECRET) {
 async function call(name: string, args: Row = {}) {
   const { body } = await rpc('tools/call', { name, arguments: args });
   const result = body.result;
-  return { isError: !!result.isError, data: result.isError ? result.content[0].text : JSON.parse(result.content[0].text) };
+  return {
+    isError: !!result.isError,
+    data: result.isError ? result.content[0].text : JSON.parse(result.content[0].text),
+  };
 }
 
 beforeEach(() => {
@@ -180,7 +190,13 @@ it('initializes and lists tools with read/write annotations', async () => {
   );
   expect(tools.kata_profile.readOnlyHint).toBe(true);
   expect(tools.kata_add_item.readOnlyHint).toBe(false);
-  expect(Object.keys(tools)).toHaveLength(7);
+  expect(Object.keys(tools)).toHaveLength(8);
+  // Los directorios exigen título y avisos en todas; las que sobrescriben o quitan, marcadas.
+  expect(body.result.tools.every((t: Row) => t.title)).toBe(true);
+  expect(Object.keys(tools).filter((name) => tools[name].destructiveHint)).toEqual([
+    'kata_update_item',
+    'kata_remove_from_collection',
+  ]);
 });
 
 it('summarizes only the owner library', async () => {
@@ -202,10 +218,23 @@ it('adds titles with catalog data, rejects duplicates and invalid states', async
   });
   expect(added.data.added).toBe(true);
   const row = db.tables.media_items.at(-1)!;
-  expect(row).toMatchObject({ user_id: USER, provider: 'tmdb', external_id: '1396', title: 'Breaking Bad' });
-  expect((await call('kata_add_item', { type: 'SERIES', title: 'Breaking Bad', status: 'COMPLETED' })).data.added).toBe(false);
-  expect((await call('kata_add_item', { type: 'MOVIE', title: 'X', status: 'DROPPED' })).isError).toBe(true);
-  expect((await call('kata_add_item', { type: 'MOVIE', title: 'X', status: 'COMPLETED', rating: 3.3 })).isError).toBe(true);
+  expect(row).toMatchObject({
+    user_id: USER,
+    provider: 'tmdb',
+    external_id: '1396',
+    title: 'Breaking Bad',
+  });
+  expect(
+    (await call('kata_add_item', { type: 'SERIES', title: 'Breaking Bad', status: 'COMPLETED' }))
+      .data.added,
+  ).toBe(false);
+  expect(
+    (await call('kata_add_item', { type: 'MOVIE', title: 'X', status: 'DROPPED' })).isError,
+  ).toBe(true);
+  expect(
+    (await call('kata_add_item', { type: 'MOVIE', title: 'X', status: 'COMPLETED', rating: 3.3 }))
+      .isError,
+  ).toBe(true);
 });
 
 it('updates and organizes only owned titles', async () => {
@@ -216,12 +245,47 @@ it('updates and organizes only owned titles', async () => {
   expect((await call('kata_update_item', { id: foreign.id, rating: 0 })).isError).toBe(true);
   expect(foreign.rating).toBe(5);
 
-  await call('kata_collection_item', { action: 'add', item_id: lost.id, collection_name: 'favoritas' });
-  await call('kata_collection_item', { action: 'add', item_id: lost.id, collection_name: 'Nueva', create_if_missing: true });
-  expect((await call('kata_collection_item', { action: 'add', item_id: lost.id, collection_name: 'Ajena' })).isError).toBe(true);
+  await call('kata_add_to_collection', { item_id: lost.id, collection_name: 'favoritas' });
+  await call('kata_add_to_collection', {
+    item_id: lost.id,
+    collection_name: 'Nueva',
+    create_if_missing: true,
+  });
+  expect(
+    (await call('kata_add_to_collection', { item_id: lost.id, collection_name: 'Ajena' })).isError,
+  ).toBe(true);
+  expect(
+    (await call('kata_add_to_collection', { item_id: foreign.id, collection_name: 'Favoritas' }))
+      .isError,
+  ).toBe(true);
   const { data } = await call('kata_list_collections');
   expect(data.map((c: { name: string; items: Row[] }) => [c.name, c.items.length])).toEqual([
     ['Favoritas', 1],
     ['Nueva', 1],
   ]);
+  await call('kata_remove_from_collection', { item_id: lost.id, collection_name: 'Nueva' });
+  expect(db.tables.media_items_collections).toHaveLength(1);
+});
+
+it('can stop using the film catalogue without breaking the rest', async () => {
+  vi.stubEnv('KATA_MCP_TMDB', 'off');
+  expect((await call('kata_search_catalog', { type: 'SERIES', query: 'x' })).isError).toBe(true);
+  expect((await call('kata_search_catalog', { type: 'GAME', query: 'x' })).isError).toBe(false);
+  const { data } = await call('kata_add_item', {
+    type: 'SERIES',
+    title: 'Breaking Bad',
+    status: 'COMPLETED',
+  });
+  expect(data).toMatchObject({ added: true, item: { title: 'Breaking Bad' } });
+  expect(db.tables.media_items.at(-1)!.external_id ?? null).toBeNull();
+});
+
+it('does not reveal internal errors', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.spyOn(db.client, 'from').mockImplementation(() => {
+    throw new Error('relation secreta');
+  });
+  const result = await call('kata_profile');
+  expect(result.isError).toBe(true);
+  expect(result.data).not.toContain('secreta');
 });

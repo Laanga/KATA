@@ -41,7 +41,8 @@ export function getDailyAdditions(items: MediaItem[], now = new Date()) {
     return { date, count: counts.get(key(date)) || 0 };
   });
 }
+/** Nota con coma decimal: 4 → «4», 4.5 → «4,5». */
+export const formatScore = (rating: number) =>
+  rating.toLocaleString('es-ES', { maximumFractionDigits: 1 });
 export const formatRating = (rating: number | null) =>
-  rating === null
-    ? 'Sin valorar'
-    : `${rating.toLocaleString('es-ES', { maximumFractionDigits: 1 })}/5`;
+  rating === null ? 'Sin valorar' : `${formatScore(rating)}/5`;

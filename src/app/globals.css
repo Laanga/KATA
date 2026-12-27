@@ -73,11 +73,11 @@
 
 html {
   font-family: var(--font-noto), 'Noto Sans JP', system-ui, sans-serif;
-  overflow-x: hidden;
 }
 
+/* clip y no hidden: hidden crea un contenedor de scroll y anula position: sticky. */
 body {
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body {
@@ -174,7 +174,7 @@ body {
 
 /* Prevent horizontal overflow on landing */
 .landing-container {
-  overflow-x: hidden;
+  overflow-x: clip;
   max-width: 100vw;
 }
 
@@ -182,12 +182,12 @@ body {
   max-width: 100vw;
 }
 
-.landing-container .animated-line {
-  position: absolute;
-  left: 0;
-  right: 0;
-  transform-origin: left;
-  pointer-events: none;
+.kata-landing-kanji {
+  width: fit-content;
+  font-size: 6.5rem;
+  color: var(--kata-accent);
+  text-shadow: 0 0 60px rgba(16, 185, 129, 0.45);
+  animation: kata-float 3s ease-in-out infinite alternate;
 }
 
 /* Mobile Touch Targets - iOS Human Interface Guidelines */

@@ -1,5 +1,6 @@
 import { providerFetch } from '@/lib/api/providerFetch';
 import { getIGDBToken } from '@/lib/api/igdb';
+import { igdbGenreCondition } from '@/lib/api/igdbGenres';
 import { NextRequest, NextResponse } from 'next/server';
 import { authorizeApi } from '@/lib/api/authorize';
 import type { TMDBMovie, TMDBSeries, IGDBGame, RAWGGame, GoogleBookVolume } from '@/types/api';
@@ -62,7 +63,8 @@ async function fetchTMDBRecommendations(
     discoverUrl.searchParams.set('page', page.toString());
 
     if (genres) {
-      discoverUrl.searchParams.set('with_genres', genres);
+      // «|»: basta con uno. Con comas TMDB exige todos y apenas quedan resultados.
+      discoverUrl.searchParams.set('with_genres', genres.split(',').join('|'));
     }
 
     const response = await providerFetch(discoverUrl.toString(), { next: { revalidate: 3600 } });
@@ -120,31 +122,7 @@ async function fetchIGDBRecommendations(
 
   if (!clientId || !accessToken) return [];
 
-  // Mapeo de géneros
-  const genreMap: Record<string, number> = {
-    Acción: 4,
-    Aventura: 31,
-    RPG: 12,
-    Shooter: 5,
-    Estrategia: 15,
-    Puzzle: 9,
-    Deportes: 14,
-    Simulación: 13,
-    Carreras: 10,
-    Terror: 32,
-    Plataformas: 8,
-    Lucha: 6,
-  };
-
-  const genreIds = genres
-    .split(',')
-    .map((g) => genreMap[g.trim()])
-    .filter(Boolean);
-
-  let genreCondition = '';
-  if (genreIds.length > 0) {
-    genreCondition = `& genres = (${genreIds.join(',')})`;
-  }
+  const genreCondition = igdbGenreCondition(genres.split(','));
 
   // Variar los resultados según el día
   const offset = ((daySeed - 1) % 5) * 12;
@@ -261,12 +239,11 @@ async function fetchBookRecommendations(genres: string, excludeTitles: string[],
   const queries =
     genreList.length > 0
       ? genreList.slice(0, 3).map((g) => {
-          // Limpiar el género para usarlo como query
           const cleanGenre = g
-            .toLowerCase()
-            .replace(/\s+/g, '+') // espacios a +
-            .replace(/[^a-z0-9+]/g, ''); // quitar caracteres especiales
-          return `subject:${cleanGenre}`;
+            .normalize('NFD')
+            .replace(/[^a-zA-Z0-9 ]/g, '')
+            .toLowerCase();
+          return `subject:"${cleanGenre}"`;
         })
       : ['subject:fiction', 'subject:thriller', 'subject:fantasy'];
 

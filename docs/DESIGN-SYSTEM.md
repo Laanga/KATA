@@ -56,6 +56,10 @@ La paleta por categoría, los gráficos, los avatares, las insignias y las ilust
 
 La valoración usa `StarRating`: cinco estrellas pulsables, puntuaciones enteras de 0 a 5 y una acción independiente para quitar la puntuación. No sustituirlo por un desplegable ni añadir medias estrellas.
 
+- `kata-dock`: barra inferior de móvil. Es casi opaca porque pasa por encima de portadas y texto.
+- `kata-toolbar`: superficie del buscador y los filtros de Biblioteca. Solo se dibuja desde 1024 px, donde queda fija; en móvil los desplegables se recogen tras «Filtros».
+- `kata-prose` con `InfoPage`: páginas de texto (Ayuda, Privacidad, Términos). `SiteFooter` reúne sus enlaces y los créditos de los catálogos, que también aparecen en Ajustes.
+
 ## Inicio y Perfil
 
 Inicio prioriza retomar y organizar: resumen de estados, filas compactas de títulos en curso y últimas incorporaciones. Las portadas son miniaturas de apoyo, no otra cuadrícula de Biblioteca. Perfil concentra cuenta, distribución de la biblioteca, estadísticas y reseñas. Las gráficas explican sus datos; las incorporaciones por día no se presentan como sesiones ni como historial de cambios. El contenido permanece visible sin animaciones de entrada o desplazamiento.

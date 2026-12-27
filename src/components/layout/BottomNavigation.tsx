@@ -59,7 +59,7 @@ export default function BottomNavigation() {
         bottom: `calc(0.75rem + env(safe-area-inset-bottom, 0px) + ${browserUiOffset}px)`,
       }}
     >
-      <div className="liquid-glass flex items-center gap-0.5 px-1.5 py-1.5 rounded-full border border-white/10">
+      <div className="kata-dock flex items-center gap-0.5 px-1.5 py-1.5">
         {navItems.map((item) => {
           const Icon = item.icon;
           const active = pathname === item.href || pathname.startsWith(`${item.href}/`);

@@ -189,7 +189,7 @@ function SearchContent({
               aria-label="Buscar título"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Buscar cualquier cosa..."
+              placeholder="Título de un libro, película, serie o juego"
               className="w-full pr-12"
               style={{ paddingLeft: '3.25rem' }}
               autoFocus={
@@ -210,7 +210,11 @@ function SearchContent({
         {/* Type filter chips */}
         <FadeIn direction="up" delay={0.2}>
           <div className="mb-8 flex justify-center">
-            <div className="liquid-glass-soft inline-flex items-center gap-1 p-1.5 rounded-full border border-white/10 overflow-x-auto scrollbar-hide max-w-full">
+            <div
+              role="group"
+              aria-label="Tipo de contenido"
+              className="flex flex-wrap items-center justify-center gap-1"
+            >
               {TYPE_FILTERS.map(({ value, label, Icon }) => {
                 const isActive = activeFilter === value;
                 const count = value === 'ALL' ? results.length : counts[value as MediaType];
@@ -218,7 +222,7 @@ function SearchContent({
                   <Chip key={value} onClick={() => setActiveFilter(value)} selected={isActive}>
                     {Icon && <Icon size={16} className={isActive ? '' : 'opacity-70'} />}
                     <span>{label}</span>
-                    {results.length > 0 && (
+                    {results.length > 0 && (activeFilter === 'ALL' || isActive) && (
                       <span
                         className={`text-xs px-1.5 py-0.5 rounded-full ${
                           isActive
@@ -258,7 +262,7 @@ function SearchContent({
                   <MediaButton
                     onClick={() => handleSelect(result)}
                     disabled={guideBusy}
-                    aria-label={`${inLib && guided ? 'Usar' : 'Añadir'} ${result.title}`}
+                    aria-label={`${inLib ? (guided ? 'Usar' : 'Editar') : 'Añadir'} ${result.title}`}
                     className="group aspect-[2/3]"
                   >
                     <MediaCover
@@ -273,7 +277,7 @@ function SearchContent({
                     <div
                       className="absolute top-2 left-2 flex items-center gap-1 px-2 py-1 rounded-full backdrop-blur-md text-[10px] font-semibold uppercase tracking-wide text-white"
                       style={{
-                        background: `${TYPE_COLORS[result.type]}cc`,
+                        background: `color-mix(in srgb, ${TYPE_COLORS[result.type]} 60%, black)`,
                         boxShadow:
                           'inset 0 1px 0 rgba(255,255,255,0.18), 0 2px 6px rgba(0,0,0,0.3)',
                       }}
@@ -289,8 +293,8 @@ function SearchContent({
                       </div>
                     )}
 
-                    {/* Overlay de info: siempre visible en móvil (no hay hover), hover en escritorio */}
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent opacity-100 transition-opacity flex flex-col justify-end p-3 sm:p-4">
+                    {/* Overlay de info */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/70 to-transparent flex flex-col justify-end p-3 sm:p-4">
                       <h3 className="kata-title-dialog line-clamp-2">
                         {result.title || 'Sin título'}
                       </h3>

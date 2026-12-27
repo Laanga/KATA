@@ -27,6 +27,7 @@ export function DiscoverCard({
                 day: 'numeric',
                 month: 'short',
                 year: 'numeric',
+                timeZone: 'UTC',
               })
             : item.year || 'Fecha por confirmar'}
         </p>
@@ -51,12 +52,12 @@ export function DiscoverCard({
           {isInLibrary ? (
             <>
               <Check size={14} />
-              En tu biblioteca
+              Guardado
             </>
           ) : (
             <>
               <Plus size={14} />
-              Pendiente
+              Guardar
             </>
           )}
         </Button>

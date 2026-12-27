@@ -1,240 +1,210 @@
 'use client';
+import { useMemo, useState } from 'react';
+import {
+  BookOpen,
+  Film,
+  Gamepad2,
+  Grid3x3,
+  LayoutGrid,
+  List,
+  Search,
+  SlidersHorizontal,
+  Tv,
+  X,
+} from 'lucide-react';
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Choice';
-import { NativeSelect } from '@/components/ui/Field';
-
-import {
-  Film,
-  Tv,
-  BookOpen,
-  Gamepad2,
-  Star,
-  X,
-  SortAsc,
-  ChevronDown,
-  ChevronRight,
-  LayoutGrid,
-} from 'lucide-react';
+import { TextInput } from '@/components/ui/Field';
 import { Select } from '@/components/ui/Select';
 import { useMediaStore } from '@/lib/store';
-import { MediaType, SortBy, GroupedStatus } from '@/types/media';
-import { useEffect, useMemo, useRef, useState } from 'react';
 import { cn } from '@/lib/utils/cn';
+import type { MediaFilters, MediaType, SortBy } from '@/types/media';
 
-export function FilterBar() {
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const [canScrollLeft, setCanScrollLeft] = useState(false);
-  const [canScrollRight, setCanScrollRight] = useState(false);
+const TYPES: { value: MediaType | 'ALL'; label: string; Icon: typeof Film }[] = [
+  { value: 'ALL', label: 'Todos', Icon: LayoutGrid },
+  { value: 'MOVIE', label: 'Películas', Icon: Film },
+  { value: 'SERIES', label: 'Series', Icon: Tv },
+  { value: 'BOOK', label: 'Libros', Icon: BookOpen },
+  { value: 'GAME', label: 'Juegos', Icon: Gamepad2 },
+];
+const STATUSES = [
+  { value: 'ALL', label: 'Todos los estados' },
+  { value: 'WANT_TO_CONSUME', label: 'Pendientes' },
+  { value: 'IN_PROGRESS', label: 'En curso' },
+  { value: 'COMPLETED', label: 'Completados' },
+  { value: 'DROPPED', label: 'Abandonados' },
+];
+const RATINGS = [
+  { value: 'ALL', label: 'Cualquier nota' },
+  { value: 'HIGH', label: 'De 4 a 5' },
+  { value: 'MID', label: 'De 2,5 a 3,5' },
+  { value: 'LOW', label: 'De 0 a 2' },
+];
+const SORTS = [
+  { value: 'date_added', label: 'Añadidos recientemente' },
+  { value: 'date_added_asc', label: 'Más antiguos primero' },
+  { value: 'rating_desc', label: 'Mejor puntuados' },
+  { value: 'rating_asc', label: 'Peor puntuados' },
+  { value: 'title_asc', label: 'Título A-Z' },
+  { value: 'title_desc', label: 'Título Z-A' },
+];
 
-  useEffect(() => {
-    const el = scrollRef.current;
-    if (!el) return;
+export type ViewMode = 'grid' | 'list';
 
-    const check = () => {
-      setCanScrollLeft(el.scrollLeft > 1);
-      setCanScrollRight(el.scrollLeft < el.scrollWidth - el.clientWidth - 1);
-    };
-
-    check();
-    el.addEventListener('scroll', check, { passive: true });
-    const resizeObserver = new ResizeObserver(check);
-    resizeObserver.observe(el);
-
-    return () => {
-      el.removeEventListener('scroll', check);
-      resizeObserver.disconnect();
-    };
-  }, []);
-
+export function FilterBar({
+  viewMode,
+  onViewModeChange,
+}: {
+  viewMode: ViewMode;
+  onViewModeChange: (mode: ViewMode) => void;
+}) {
   const filters = useMediaStore((state) => state.filters);
   const sortBy = useMediaStore((state) => state.sortBy);
+  const searchQuery = useMediaStore((state) => state.searchQuery);
   const items = useMediaStore((state) => state.items);
   const setFilters = useMediaStore((state) => state.setFilters);
   const setSortBy = useMediaStore((state) => state.setSortBy);
+  const setSearchQuery = useMediaStore((state) => state.setSearchQuery);
   const resetFilters = useMediaStore((state) => state.resetFilters);
+  const [expanded, setExpanded] = useState(false);
 
-  const allGenres = useMemo(() => {
-    const genres = items.flatMap((item) => item.genres || []).filter(Boolean);
-
-    return Array.from(new Set(genres)).sort();
-  }, [items]);
-
-  const hasActiveFilters =
-    filters.type !== 'ALL' ||
-    filters.status !== 'ALL' ||
-    filters.rating !== 'ALL' ||
-    filters.genre !== 'ALL' ||
-    sortBy !== 'date_added';
-
-  const typeConfig: Record<MediaType | 'ALL', { label: string; icon: React.ReactNode }> = {
-    ALL: { label: 'Todos', icon: <LayoutGrid size={16} /> },
-    MOVIE: { label: 'Películas', icon: <Film size={16} /> },
-    SERIES: { label: 'Series', icon: <Tv size={16} /> },
-    BOOK: { label: 'Libros', icon: <BookOpen size={16} /> },
-    GAME: { label: 'Juegos', icon: <Gamepad2 size={16} /> },
-  };
-
-  const statusConfig = [
-    { value: 'ALL', label: 'Todos' },
-    { value: 'WANT_TO_CONSUME', label: 'Pendientes' },
-    { value: 'IN_PROGRESS', label: 'En Progreso' },
-    { value: 'COMPLETED', label: 'Completado' },
-  ];
-
-  const ratingConfig = [
-    { value: 'ALL', label: 'Todas', stars: 0 },
-    { value: 'HIGH', label: '4-5 estrellas', stars: 4 },
-    { value: 'MID', label: '2,5-3,5 estrellas', stars: 3 },
-    { value: 'LOW', label: '0-2 estrellas', stars: 1 },
-  ];
-
-  const sortOptions = [
-    { value: 'date_added', label: 'Añadidos Recientemente' },
-    { value: 'date_added_asc', label: 'Más Antiguos Primero' },
-    { value: 'rating_desc', label: 'Mejor Puntuados' },
-    { value: 'rating_asc', label: 'Peor Puntuados' },
-    { value: 'title_asc', label: 'Título A-Z' },
-    { value: 'title_desc', label: 'Título Z-A' },
-  ];
-
-  const handleReset = () => {
-    resetFilters();
-    setSortBy('date_added');
-  };
-
-  const shouldUseSelectForGenres = allGenres.length > 5;
-
-  const GenreSection = shouldUseSelectForGenres ? (
-    <div className="relative flex-shrink-0">
-      <NativeSelect
-        aria-label="Género"
-        value={filters.genre}
-        onChange={(e) => setFilters({ genre: e.target.value })}
-        className="pl-3 pr-8"
-      >
-        <option value="ALL">Todos los géneros</option>
-        {allGenres.map((genre) => (
-          <option key={genre} value={genre}>
-            {genre}
-          </option>
-        ))}
-      </NativeSelect>
-      <ChevronDown
-        size={14}
-        className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]"
-      />
-    </div>
-  ) : (
-    <div className="liquid-glass-soft flex flex-shrink-0 gap-1 p-1 rounded-full border border-white/10">
-      {[
-        { value: 'ALL', label: 'Todos' },
-        ...allGenres.map((genre) => ({ value: genre, label: genre })),
-      ].map((option) => (
-        <Chip
-          selected={filters.genre === option.value}
-          key={option.value}
-          onClick={() => setFilters({ genre: option.value })}
-        >
-          {option.label}
-        </Chip>
-      ))}
-    </div>
+  const genres = useMemo(
+    () =>
+      [...new Set(items.flatMap((item) => item.genres || []).filter(Boolean))].sort((a, b) =>
+        a.localeCompare(b, 'es'),
+      ),
+    [items],
   );
-
-  // Funde los extremos de la fila para sugerir que hay más contenido por scroll.
-  // Es un mask (no un gradiente pintado), así que respeta el fondo de la página.
-  const scrollMask = `linear-gradient(to right, ${
-    canScrollLeft ? 'transparent, black 28px' : 'black'
-  }, ${canScrollRight ? 'black calc(100% - 36px), transparent' : 'black'})`;
+  // Los que en móvil quedan recogidos tras el botón «Filtros».
+  const collapsedCount = [
+    filters.status !== 'ALL',
+    filters.rating !== 'ALL',
+    filters.genre !== 'ALL',
+    sortBy !== 'date_added',
+  ].filter(Boolean).length;
 
   return (
-    <div className="relative flex flex-col gap-4 border-b border-white/10 py-3 sm:py-4">
-      {/* En móvil los grupos de filtros van en una fila con scroll horizontal; en sm+ hacen wrap */}
-      <div
-        ref={scrollRef}
-        className="flex items-center gap-2 sm:gap-3 overflow-x-auto scrollbar-hide -mx-4 px-4 pb-1 sm:mx-0 sm:px-0 sm:pb-0 sm:flex-wrap sm:overflow-visible"
-        style={{ maskImage: scrollMask, WebkitMaskImage: scrollMask }}
-      >
-        <span className="hidden sm:inline text-sm font-medium text-[var(--text-secondary)] flex-shrink-0">
-          Filtros:
-        </span>
+    <div className="flex flex-wrap items-center gap-3">
+      <div className="flex w-full items-center gap-2 sm:gap-3 xl:order-2 xl:w-auto xl:flex-1">
+        <div className="relative min-w-0 flex-1">
+          <Search
+            aria-hidden="true"
+            size={18}
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)]"
+          />
+          <TextInput
+            type="search"
+            aria-label="Buscar en tu biblioteca"
+            placeholder="Buscar"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            style={{ paddingLeft: '2.75rem' }}
+          />
+        </div>
+        <Button
+          variant="secondary"
+          className="sm:hidden shrink-0"
+          aria-expanded={expanded}
+          aria-controls="library-filters"
+          aria-label={collapsedCount ? `Filtros, ${collapsedCount} activos` : 'Filtros'}
+          onClick={() => setExpanded(!expanded)}
+        >
+          <SlidersHorizontal size={18} aria-hidden="true" />
+          {collapsedCount > 0 && <span className="tabular-nums">{collapsedCount}</span>}
+        </Button>
+        <div
+          className="liquid-glass-soft inline-flex shrink-0 items-center gap-1 p-1 rounded-full border border-white/10"
+          role="group"
+          aria-label="Modo de vista"
+        >
+          <Chip
+            selected={viewMode === 'grid'}
+            onClick={() => onViewModeChange('grid')}
+            aria-label="Vista de cuadrícula"
+          >
+            <Grid3x3 size={16} aria-hidden="true" />
+          </Chip>
+          <Chip
+            selected={viewMode === 'list'}
+            onClick={() => onViewModeChange('list')}
+            aria-label="Vista de lista"
+          >
+            <List size={16} aria-hidden="true" />
+          </Chip>
+        </div>
+      </div>
 
-        <div className="liquid-glass-soft flex flex-shrink-0 gap-1 p-1 rounded-full border border-white/10">
-          {(['ALL', 'MOVIE', 'SERIES', 'BOOK', 'GAME'] as (MediaType | 'ALL')[]).map((type) => (
+      <div className="contents">
+        <div
+          className="liquid-glass-soft flex w-full xl:order-1 xl:w-auto gap-1 p-1 rounded-full border border-white/10"
+          role="group"
+          aria-label="Tipo de contenido"
+        >
+          {TYPES.map(({ value, label, Icon }) => (
             <Chip
-              key={type}
-              aria-label={typeConfig[type].label}
-              selected={filters.type === type}
-              onClick={() => setFilters({ type: type as MediaType | 'ALL' })}
+              key={value}
+              aria-label={label}
+              selected={filters.type === value}
+              onClick={() => setFilters({ type: value })}
+              className="flex-1 px-2 xl:flex-none xl:px-3.5"
             >
-              {typeConfig[type].icon}
-              <span className="hidden sm:inline">{typeConfig[type].label}</span>
+              <Icon size={16} aria-hidden="true" />
+              <span className="hidden sm:inline">{label}</span>
             </Chip>
           ))}
         </div>
 
-        <div className="liquid-glass-soft flex flex-shrink-0 gap-1 p-1 rounded-full border border-white/10">
-          {statusConfig.map((option) => (
-            <Chip
-              selected={filters.status === option.value}
-              key={option.value}
-              onClick={() => setFilters({ status: option.value as GroupedStatus | 'ALL' })}
-            >
-              {option.label}
-            </Chip>
-          ))}
-        </div>
-
-        <div className="liquid-glass-soft flex flex-shrink-0 gap-1 p-1 rounded-full border border-white/10">
-          {ratingConfig.map((option) => (
-            <Chip
-              selected={filters.rating === option.value}
-              key={option.value}
-              onClick={() => setFilters({ rating: option.value as 'ALL' | 'HIGH' | 'MID' | 'LOW' })}
-            >
-              {option.label}
-              {option.stars > 0 && (
-                <Star
-                  size={10}
-                  className={cn(
-                    'fill-current',
-                    option.stars >= 4
-                      ? 'text-[var(--accent-warning)]'
-                      : 'text-[var(--text-tertiary)]',
-                  )}
-                />
-              )}
-            </Chip>
-          ))}
-        </div>
-
-        {allGenres.length > 0 && GenreSection}
-
-        {hasActiveFilters && (
-          <Button variant="ghost" size="sm" onClick={handleReset}>
-            <X size={12} />
-            Restablecer
-          </Button>
-        )}
-
-        <div className="ml-auto flex flex-shrink-0 items-center gap-2">
-          <SortAsc size={16} className="text-[var(--text-tertiary)]" />
+        <div
+          id="library-filters"
+          className={cn(
+            'w-full grid-cols-2 gap-2 sm:flex sm:items-center sm:gap-3 xl:order-3 sm:[&>div]:min-w-0 sm:[&>div]:flex-1',
+            expanded ? 'grid' : 'hidden',
+          )}
+        >
+          <Select
+            aria-label="Estado"
+            value={filters.status}
+            onChange={(value) => setFilters({ status: value as MediaFilters['status'] })}
+            options={STATUSES}
+          />
+          <Select
+            aria-label="Nota"
+            value={filters.rating}
+            onChange={(value) => setFilters({ rating: value as MediaFilters['rating'] })}
+            options={RATINGS}
+          />
+          {genres.length > 0 && (
+            <Select
+              aria-label="Género"
+              value={filters.genre}
+              onChange={(value) => setFilters({ genre: value })}
+              options={[
+                { value: 'ALL', label: 'Todos los géneros' },
+                ...genres.map((genre) => ({ value: genre, label: genre })),
+              ]}
+            />
+          )}
           <Select
             aria-label="Ordenar biblioteca"
             value={sortBy}
             onChange={(value) => setSortBy(value as SortBy)}
-            options={sortOptions}
-            className="w-auto min-w-[160px] sm:min-w-[180px]"
+            options={SORTS}
           />
+          {(collapsedCount > 0 || filters.type !== 'ALL' || searchQuery) && (
+            <Button
+              variant="ghost"
+              onClick={() => {
+                resetFilters();
+                setSearchQuery('');
+                setSortBy('date_added');
+              }}
+            >
+              <X size={16} aria-hidden="true" />
+              Restablecer
+            </Button>
+          )}
         </div>
       </div>
-
-      {/* Pista de scroll en móvil: chevron flotante mientras quede contenido a la derecha */}
-      {canScrollRight && (
-        <div className="pointer-events-none absolute -right-3 top-1/2 -translate-y-1/2 sm:hidden">
-          <ChevronRight size={16} className="animate-pulse text-[var(--text-tertiary)]" />
-        </div>
-      )}
     </div>
   );
 }

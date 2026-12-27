@@ -1,19 +1,24 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import type { AdminClient } from '@/lib/supabase/admin';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { searchCatalog } from '@/lib/api/catalog';
 import { VALID_STATUSES } from '@/lib/utils/constants';
 import { sameMedia } from '@/lib/utils/mediaIdentity';
-import { dbRowToMediaItem, mediaItemToDbInsert, mediaItemToDbUpdate } from '@/types/supabase';
+import {
+  dbRowToMediaItem,
+  mediaItemToDbInsert,
+  mediaItemToDbUpdate,
+  type Database,
+} from '@/types/supabase';
 import type { MediaItem, MediaProvider, MediaStatus, MediaType } from '@/types/media';
 
 /**
- * Servidor MCP personal de Kata: expone la biblioteca de un único usuario a un asistente
- * (ChatGPT, Claude…). Todas las consultas filtran por `userId`, porque el cliente usa la
- * clave secreta y no aplica RLS.
+ * Servidor MCP de Kata: expone la biblioteca de una persona a un asistente (ChatGPT, Claude…).
+ * Todas las consultas filtran por `userId`: el conector personal usa la clave secreta, que no
+ * aplica RLS; en el oficial es una segunda barrera sobre las políticas de la base de datos.
  */
 export interface KataContext {
-  db: AdminClient;
+  db: SupabaseClient<Database>;
   userId: string;
 }
 
@@ -47,6 +52,24 @@ const fail = (message: string) => ({
   isError: true,
   content: [{ type: 'text' as const, text: message }],
 });
+
+/** Los detalles de un fallo inesperado se quedan en el registro del servidor. */
+const safe =
+  <A extends unknown[]>(
+    run: (...args: A) => Promise<ReturnType<typeof ok> | ReturnType<typeof fail>>,
+  ) =>
+  async (...args: A) => {
+    try {
+      return await run(...args);
+    } catch (error) {
+      console.error('[MCP] Error en una herramienta:', error);
+      return fail('Kata no ha podido completar la operación. Inténtalo de nuevo.');
+    }
+  };
+
+/** Con KATA_MCP_TMDB=off, los asistentes dejan de usar el catálogo de películas y series. */
+const inCatalog = (type: MediaType) =>
+  process.env.KATA_MCP_TMDB !== 'off' || type === 'BOOK' || type === 'GAME';
 
 /** Representación compacta de un título para el asistente. */
 function compact(item: MediaItem) {
@@ -115,7 +138,10 @@ const byRatingDesc = (a: MediaItem, b: MediaItem) =>
 /** Resumen de gustos: lo que un asistente necesita para recomendar. */
 export function buildProfile(items: MediaItem[]) {
   const rated = items.filter((i) => i.rating !== null);
-  const genres = new Map<string, { count: number; ratingSum: number; rated: number; loved: number }>();
+  const genres = new Map<
+    string,
+    { count: number; ratingSum: number; rated: number; loved: number }
+  >();
   for (const item of items) {
     for (const genre of item.genres ?? []) {
       const g = genres.get(genre) ?? { count: 0, ratingSum: 0, rated: 0, loved: 0 };
@@ -150,15 +176,24 @@ export function buildProfile(items: MediaItem[]) {
       rated.filter((i) => (i.rating ?? 5) <= 2).sort((a, b) => byRatingDesc(b, a)),
       15,
     ),
-    inProgress: pick(items.filter((i) => GROUPS.IN_PROGRESS.includes(i.status)), 20),
-    pending: pick(items.filter((i) => GROUPS.PENDING.includes(i.status)), 25),
+    inProgress: pick(
+      items.filter((i) => GROUPS.IN_PROGRESS.includes(i.status)),
+      20,
+    ),
+    pending: pick(
+      items.filter((i) => GROUPS.PENDING.includes(i.status)),
+      25,
+    ),
     recentlyCompleted: pick(
       items
         .filter((i) => i.status === 'COMPLETED' && i.completedAt)
         .sort((a, b) => (b.completedAt ?? '').localeCompare(a.completedAt ?? '')),
       15,
     ),
-    dropped: pick(items.filter((i) => i.status === 'DROPPED'), 15),
+    dropped: pick(
+      items.filter((i) => i.status === 'DROPPED'),
+      15,
+    ),
     note: 'Para ver todos los títulos usa kata_search_library.',
   };
 }
@@ -186,7 +221,7 @@ export function createKataServer(ctx: KataContext) {
         'Resumen de la biblioteca: totales, géneros favoritos, títulos mejor y peor valorados, lo que está en curso, pendiente, terminado recientemente y abandonado. Úsalo antes de recomendar.',
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    async () => ok(buildProfile(await loadItems(ctx))),
+    safe(async () => ok(buildProfile(await loadItems(ctx)))),
   );
 
   server.registerTool(
@@ -212,7 +247,7 @@ export function createKataServer(ctx: KataContext) {
       },
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    async (args) => {
+    safe(async (args) => {
       let items = await loadItems(ctx);
       if (args.type) items = items.filter((i) => i.type === args.type);
       if (args.status) {
@@ -243,7 +278,7 @@ export function createKataServer(ctx: KataContext) {
         offset: args.offset,
         items: items.slice(args.offset, args.offset + args.limit).map(compact),
       });
-    },
+    }),
   );
 
   server.registerTool(
@@ -253,7 +288,7 @@ export function createKataServer(ctx: KataContext) {
       description: 'Colecciones del usuario con sus títulos.',
       annotations: { readOnlyHint: true, openWorldHint: false },
     },
-    async () => {
+    safe(async () => {
       const [collections, items] = await Promise.all([loadCollections(ctx), loadItems(ctx)]);
       const ids = collections.map((c) => c.id);
       const links: { collection_id: string; media_item_id: string }[] = [];
@@ -280,10 +315,16 @@ export function createKataServer(ctx: KataContext) {
             .filter((l) => l.collection_id === c.id)
             .map((l) => byId.get(l.media_item_id))
             .filter((i): i is MediaItem => !!i)
-            .map((i) => ({ id: i.id, title: i.title, type: i.type, status: i.status, rating: i.rating })),
+            .map((i) => ({
+              id: i.id,
+              title: i.title,
+              type: i.type,
+              status: i.status,
+              rating: i.rating,
+            })),
         })),
       );
-    },
+    }),
   );
 
   server.registerTool(
@@ -299,7 +340,8 @@ export function createKataServer(ctx: KataContext) {
       },
       annotations: { readOnlyHint: true, openWorldHint: true },
     },
-    async ({ type, query, limit }) => {
+    safe(async ({ type, query, limit }) => {
+      if (!inCatalog(type)) return fail('El catálogo de películas y series no está disponible');
       const [results, items] = await Promise.all([searchCatalog(type, query), loadItems(ctx)]);
       return ok(
         results.slice(0, limit).map((r) => {
@@ -314,11 +356,13 @@ export function createKataServer(ctx: KataContext) {
             author: r.author,
             platform: r.platform,
             overview: r.overview?.slice(0, 300),
-            in_library: owned ? { id: owned.id, status: owned.status, rating: owned.rating } : false,
+            in_library: owned
+              ? { id: owned.id, status: owned.status, rating: owned.rating }
+              : false,
           };
         }),
       );
-    },
+    }),
   );
 
   server.registerTool(
@@ -344,22 +388,20 @@ export function createKataServer(ctx: KataContext) {
         openWorldHint: false,
       },
     },
-    async (args) => {
+    safe(async (args) => {
       const type = args.type as MediaType;
       if (!VALID_STATUSES[type].includes(args.status))
         return fail(`Estado no válido para ${type}. Usa: ${VALID_STATUSES[type].join(', ')}`);
-      if (!!args.provider !== !!args.external_id)
-        return fail('provider y external_id van juntos');
+      if (!!args.provider !== !!args.external_id) return fail('provider y external_id van juntos');
 
       // Completa los datos desde el catálogo, como hace la app al guardar un resultado.
       let match;
       try {
-        const results = await searchCatalog(type, args.title);
+        const results = inCatalog(type) ? await searchCatalog(type, args.title) : [];
         match = args.external_id
           ? results.find((r) => r.provider === args.provider && r.externalId === args.external_id)
           : results.find(
-              (r) =>
-                lower(r.title) === lower(args.title) && (!args.year || r.year === args.year),
+              (r) => lower(r.title) === lower(args.title) && (!args.year || r.year === args.year),
             );
       } catch {
         match = undefined;
@@ -398,7 +440,7 @@ export function createKataServer(ctx: KataContext) {
         throw error;
       }
       return ok({ added: true, item: compact(dbRowToMediaItem(data)) });
-    },
+    }),
   );
 
   server.registerTool(
@@ -415,12 +457,12 @@ export function createKataServer(ctx: KataContext) {
       },
       annotations: {
         readOnlyHint: false,
-        destructiveHint: false,
+        destructiveHint: true,
         idempotentHint: true,
         openWorldHint: false,
       },
     },
-    async ({ id, status, rating: newRating, review }) => {
+    safe(async ({ id, status, rating: newRating, review }) => {
       const row = await loadItem(ctx, id);
       if (!row) return fail('No existe ese título en la biblioteca');
       const current = dbRowToMediaItem(row);
@@ -441,23 +483,44 @@ export function createKataServer(ctx: KataContext) {
         .select()
         .single();
       if (error) throw error;
-      return ok({ updated: true, before: compact(current), after: compact(dbRowToMediaItem(data)) });
-    },
+      return ok({
+        updated: true,
+        before: compact(current),
+        after: compact(dbRowToMediaItem(data)),
+      });
+    }),
   );
 
+  const collectionInput = {
+    item_id: z.uuid(),
+    collection_id: z.uuid().optional(),
+    collection_name: z.string().trim().min(1).max(100).optional(),
+  };
+  type CollectionArgs = { item_id: string; collection_id?: string; collection_name?: string };
+  async function findTarget(args: CollectionArgs) {
+    const [item, collections] = await Promise.all([
+      loadItem(ctx, args.item_id),
+      loadCollections(ctx),
+    ]);
+    const collection = collections.find((c) =>
+      args.collection_id
+        ? c.id === args.collection_id
+        : lower(c.name.trim()) === lower(args.collection_name),
+    );
+    const missing = () =>
+      fail(
+        `No existe esa colección. Colecciones: ${collections.map((c) => c.name).join(', ') || 'ninguna'}`,
+      );
+    return { item, collection, missing };
+  }
+
   server.registerTool(
-    'kata_collection_item',
+    'kata_add_to_collection',
     {
-      title: 'Añadir o quitar de una colección',
+      title: 'Añadir a una colección',
       description:
-        'Añade un título a una colección o lo quita. Identifica la colección por id o por nombre; con create_if_missing se crea la colección si no existe.',
-      inputSchema: {
-        action: z.enum(['add', 'remove']),
-        item_id: z.uuid(),
-        collection_id: z.uuid().optional(),
-        collection_name: z.string().trim().min(1).max(100).optional(),
-        create_if_missing: z.boolean().default(false),
-      },
+        'Añade un título a una colección, identificada por id o por nombre. Con create_if_missing se crea la colección si no existe.',
+      inputSchema: { ...collectionInput, create_if_missing: z.boolean().default(false) },
       annotations: {
         readOnlyHint: false,
         destructiveHint: false,
@@ -465,19 +528,13 @@ export function createKataServer(ctx: KataContext) {
         openWorldHint: false,
       },
     },
-    async (args) => {
+    safe(async (args) => {
       if (!args.collection_id && !args.collection_name)
         return fail('Indica collection_id o collection_name');
-      const item = await loadItem(ctx, args.item_id);
-      if (!item) return fail('No existe ese título en la biblioteca');
-
-      const collections = await loadCollections(ctx);
-      let collection = collections.find((c) =>
-        args.collection_id
-          ? c.id === args.collection_id
-          : lower(c.name.trim()) === lower(args.collection_name),
-      );
-      if (!collection && args.action === 'add' && args.create_if_missing && args.collection_name) {
+      const target = await findTarget(args);
+      if (!target.item) return fail('No existe ese título en la biblioteca');
+      let { collection } = target;
+      if (!collection && !args.collection_id && args.collection_name && args.create_if_missing) {
         const { data, error } = await ctx.db
           .from('collections')
           .insert({ user_id: ctx.userId, name: args.collection_name })
@@ -486,26 +543,43 @@ export function createKataServer(ctx: KataContext) {
         if (error) throw error;
         collection = data;
       }
-      if (!collection)
-        return fail(
-          `No existe esa colección. Colecciones: ${collections.map((c) => c.name).join(', ') || 'ninguna'}`,
-        );
+      if (!collection) return target.missing();
+      const { error } = await ctx.db
+        .from('media_items_collections')
+        .insert({ media_item_id: target.item.id, collection_id: collection.id });
+      if (error && error.code !== '23505') throw error;
+      return ok({ added: true, item: target.item.title, collection: collection.name });
+    }),
+  );
 
-      if (args.action === 'add') {
-        const { error } = await ctx.db
-          .from('media_items_collections')
-          .insert({ media_item_id: item.id, collection_id: collection.id });
-        if (error && error.code !== '23505') throw error;
-      } else {
-        const { error } = await ctx.db
-          .from('media_items_collections')
-          .delete()
-          .eq('media_item_id', item.id)
-          .eq('collection_id', collection.id);
-        if (error) throw error;
-      }
-      return ok({ done: true, action: args.action, item: item.title, collection: collection.name });
+  server.registerTool(
+    'kata_remove_from_collection',
+    {
+      title: 'Quitar de una colección',
+      description:
+        'Quita un título de una colección, identificada por id o por nombre. El título sigue en la biblioteca.',
+      inputSchema: collectionInput,
+      annotations: {
+        readOnlyHint: false,
+        destructiveHint: true,
+        idempotentHint: true,
+        openWorldHint: false,
+      },
     },
+    safe(async (args) => {
+      if (!args.collection_id && !args.collection_name)
+        return fail('Indica collection_id o collection_name');
+      const { item, collection, missing } = await findTarget(args);
+      if (!item) return fail('No existe ese título en la biblioteca');
+      if (!collection) return missing();
+      const { error } = await ctx.db
+        .from('media_items_collections')
+        .delete()
+        .eq('media_item_id', item.id)
+        .eq('collection_id', collection.id);
+      if (error) throw error;
+      return ok({ removed: true, item: item.title, collection: collection.name });
+    }),
   );
 
   return server;

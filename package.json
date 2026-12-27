@@ -10,7 +10,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc --noEmit",
-    "test:integration": "node scripts/test-local-supabase.mjs"
+    "test:integration": "node scripts/test-local-supabase.mjs",
+    "test:mcp": "node scripts/test-mcp-oauth.mjs"
   },
   "dependencies": {
     "@ducanh2912/next-pwa": "^10.2.9",

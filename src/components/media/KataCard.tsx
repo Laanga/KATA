@@ -6,7 +6,8 @@ import { MediaCover as Image } from './MediaCover';
 import { useState } from 'react';
 import { Star, MoreVertical, Trash2, Edit } from 'lucide-react';
 import { MediaItem } from '@/types/media';
-import { TYPE_COLORS, STATUS_LABELS, STATUS_COLORS } from '@/lib/utils/constants';
+import { TYPE_COLORS, STATUS_LABELS, STATUS_COLORS, typeColor } from '@/lib/utils/constants';
+import { formatScore } from '@/lib/utils/dashboard';
 import { useMediaStore } from '@/lib/store';
 import { EditItemModal } from './EditItemModal';
 import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
@@ -73,15 +74,15 @@ export function KataCard({ item }: KataCardProps) {
         </div>
 
         <div
-          className="absolute top-2 right-2 h-2.5 w-2.5 rounded-full animate-pulse"
+          className="absolute top-2 right-2 h-2.5 w-2.5 rounded-full"
           style={{
             backgroundColor: TYPE_COLORS[item.type],
-            boxShadow: `0 0 0 4px ${TYPE_COLORS[item.type]}26, 0 0 14px ${TYPE_COLORS[item.type]}`,
+            boxShadow: `0 0 0 4px ${typeColor(item.type, 15)}, 0 0 14px ${TYPE_COLORS[item.type]}`,
           }}
         />
 
         <div
-          className="kata-card-overlay absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/90 via-black/40 to-transparent p-4"
+          className="kata-card-overlay absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-black/95 via-black/70 to-transparent p-4"
           style={{ transform: 'translateZ(20px)' }}
         >
           <h3 className="kata-title-dialog line-clamp-2 mb-1">{item.title}</h3>
@@ -90,12 +91,12 @@ export function KataCard({ item }: KataCardProps) {
             {item.author || item.platform || item.releaseYear}
           </p>
 
-          <div className="flex items-center gap-1 text-[var(--accent-warning)] mb-2">
-            <Star size={14} fill="currentColor" className="animate-pulse" />
-            <span className="text-sm font-medium">
-              {item.rating !== null ? item.rating.toFixed(1) : '—'}
-            </span>
-          </div>
+          {item.rating !== null && (
+            <div className="flex items-center gap-1 text-[var(--accent-warning)] mb-2">
+              <Star size={14} fill="currentColor" aria-hidden="true" />
+              <span className="text-sm font-medium">{formatScore(item.rating)}</span>
+            </div>
+          )}
 
           <div
             className="text-xs font-medium mb-3 transition-colors"
@@ -153,7 +154,7 @@ export function KataCard({ item }: KataCardProps) {
         isOpen={isDeleteDialogOpen}
         onClose={() => setIsDeleteDialogOpen(false)}
         onConfirm={handleDeleteConfirm}
-        title="Eliminar Elemento"
+        title="Eliminar título"
         message={`¿Estás seguro de que quieres eliminar "${item.title}" de tu biblioteca? Esta acción no se puede deshacer.`}
         confirmText="Eliminar"
         cancelText="Cancelar"

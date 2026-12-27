@@ -4,6 +4,7 @@ import { TextInput } from '@/components/ui/Field';
 
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { authErrorMessage } from '@/lib/utils/authErrors';
 import toast from 'react-hot-toast';
 import Link from 'next/link';
 import { ArrowLeft, Mail, CheckCircle } from 'lucide-react';
@@ -37,7 +38,7 @@ export default function ForgotPasswordPage() {
       toast.success('Email enviado correctamente');
     } catch (error) {
       console.error('Error al enviar email:', error);
-      toast.error(error instanceof Error ? error.message : 'Error al enviar el email');
+      toast.error(authErrorMessage(error, 'No pudimos enviar el correo. Inténtalo de nuevo.'));
     } finally {
       setIsLoading(false);
     }

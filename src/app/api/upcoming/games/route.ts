@@ -1,5 +1,6 @@
 import { providerFetch } from '@/lib/api/providerFetch';
 import { getIGDBToken } from '@/lib/api/igdb';
+import { igdbGenreCondition } from '@/lib/api/igdbGenres';
 import type { IGDBGame, RAWGGame } from '@/types/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { authorizeApi } from '@/lib/api/authorize';
@@ -62,37 +63,17 @@ async function fetchFromIGDB(
   const todayTimestamp = startOfDay(dateFrom);
   const dateToTimestamp = startOfDay(dateTo);
 
-  // Mapeo de géneros para IGDB
-  const igdbGenreMap: Record<string, number> = {
-    action: 4,
-    adventure: 31,
-    rpg: 12,
-    shooter: 5,
-    strategy: 15,
-    puzzle: 9,
-    sports: 14,
-    simulation: 13,
-    racing: 10,
-    horror: 32,
-    platformer: 8,
-    fighting: 6,
-    indie: 32,
-  };
+  const genreCondition = genre && genre !== 'ALL' ? igdbGenreCondition([genre]) : '';
 
-  let genreCondition = '';
-  if (genre && genre !== 'ALL' && igdbGenreMap[genre]) {
-    genreCondition = ` & genres = (${igdbGenreMap[genre]})`;
-  }
-
-  // Query para juegos próximos con hype o follows
+  // Los más esperados primero
   const query = `
     fields id,name,cover.url,first_release_date,total_rating,genres.name,platforms.name,hypes,follows;
     where first_release_date >= ${todayTimestamp} 
       & first_release_date <= ${dateToTimestamp} 
       & cover != null
-      & (hypes > 0 | follows > 0 | total_rating > 0)
+      & hypes > 0
       ${genreCondition};
-    sort first_release_date asc;
+    sort hypes desc;
     limit 40;
   `;
 

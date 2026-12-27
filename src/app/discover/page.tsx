@@ -1,14 +1,15 @@
 'use client';
 import { Button } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Choice';
-import { NativeSelect } from '@/components/ui/Field';
+import { Select } from '@/components/ui/Select';
 
 import { useMemo, useState } from 'react';
-import { Film, Tv, BookOpen, Gamepad2, Sparkles, Clock } from 'lucide-react';
+import { Film, Tv, BookOpen, Gamepad2, Sparkles } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useMediaStore } from '@/lib/store';
 import { useCatalog } from '@/hooks/useCatalog';
 import { DiscoverCard } from '@/components/media/DiscoverCard';
+import { CardRowSkeleton } from '@/components/ui/Skeleton';
 import { HorizontalScroll } from '@/components/ui/HorizontalScroll';
 import { sameMedia } from '@/lib/utils/mediaIdentity';
 import { MOVIE_GENRES, TV_GENRES } from '@/lib/media/genres';
@@ -58,13 +59,12 @@ export default function DiscoverPage() {
   // Preferences form part of the URL/cache key. Local filtering updates immediately
   // after saving an item without sending the library's titles in request URLs.
   const recommendations = useCatalog(
-    genreValues
-      ? `/api/recommendations?${new URLSearchParams({ type: config.rec, genres: genreValues, daySeed: String(day) })}`
-      : null,
+    `/api/recommendations?${new URLSearchParams({ type: config.rec, genres: genreValues, daySeed: String(day) })}`,
     type,
     userId,
   );
   const inLibrary = (result: MediaResult) => items.some((item) => sameMedia(item, result));
+  const recommended = recommendations.items.filter((item) => !inLibrary(item));
   const add = async (result: MediaResult) => {
     try {
       await addItem({
@@ -100,16 +100,15 @@ export default function DiscoverPage() {
         ];
   return (
     <main className="container mx-auto max-w-7xl px-4 sm:px-6 pt-10 md:pt-28 pb-nav-safe min-h-screen">
-      <header className="mb-10">
-        <p className="text-emerald-300 text-xs uppercase tracking-[.25em] mb-3">
-          Tu próxima historia
-        </p>
+      <header className="mb-6 sm:mb-8">
         <h1 className="kata-title-page">Descubrir</h1>
-        <p className="text-[var(--text-secondary)] mt-4">
-          Novedades y recomendaciones a partir de lo que disfrutas.
-        </p>
+        <p className="kata-copy mt-2">Lo que está por llegar y lo que encaja contigo.</p>
       </header>
-      <div className="flex flex-wrap gap-2 mb-5" role="group" aria-label="Tipo de contenido">
+      <div
+        className="flex flex-wrap gap-1 sm:gap-2 mb-3"
+        role="group"
+        aria-label="Tipo de contenido"
+      >
         {categories.map((c) => (
           <Chip
             key={c.type}
@@ -119,38 +118,34 @@ export default function DiscoverPage() {
               setGenre('ALL');
             }}
           >
-            <c.icon size={17} />
+            <c.icon size={17} aria-hidden="true" className="hidden sm:block" />
             {c.label}
           </Chip>
         ))}
       </div>
-      <div className="flex flex-wrap gap-3 items-center mb-10">
-        <Clock size={18} className="text-[var(--text-secondary)]" />
+      <div className="flex flex-wrap gap-1 sm:gap-2 items-center mb-8">
         {periods.map((p) => (
           <Chip key={p.value} selected={period === p.value} onClick={() => setPeriod(p.value)}>
             {p.label}
           </Chip>
         ))}
-        <NativeSelect
+        <Select
           aria-label="Género"
           value={genre}
-          onChange={(e) => setGenre(e.target.value)}
+          onChange={setGenre}
+          options={[
+            { value: 'ALL', label: 'Todos los géneros' },
+            ...upcoming.genres.map((g) => ({ value: String(g.id), label: g.name })),
+          ]}
           className="w-auto"
-        >
-          <option value="ALL">Todos los géneros</option>
-          {upcoming.genres.map((g) => (
-            <option key={g.id} value={g.id}>
-              {g.name}
-            </option>
-          ))}
-        </NativeSelect>
+        />
       </div>
       <section className="mb-12">
         <h2 className="kata-title-section mb-5">
           {type === 'BOOK' ? 'Lecturas recientes' : 'Próximos lanzamientos'}
         </h2>
         {upcoming.loading ? (
-          <p role="status">Cargando novedades…</p>
+          <CardRowSkeleton label="Cargando novedades" />
         ) : upcoming.error ? (
           <div role="status" className="kata-notice kata-notice--warning">
             <p>{upcoming.error}</p>
@@ -178,15 +173,15 @@ export default function DiscoverPage() {
       <section className="pb-10">
         <h2 className="kata-title-section flex items-center gap-3 mb-3">
           <Sparkles size={22} className="text-emerald-300" />
-          Para ti
+          {favoriteGenres.length ? 'Para ti' : 'Para empezar'}
         </h2>
         <p className="text-[var(--text-secondary)] mb-6">
           {favoriteGenres.length
-            ? `Basado en ${favoriteGenres.join(', ')}.`
-            : 'Guarda y valora algunos títulos para descubrir historias relacionadas.'}
+            ? `Porque te gusta: ${favoriteGenres.join(', ')}.`
+            : 'Muy bien valorados. Cuando guardes y puntúes títulos, aquí verás otros parecidos.'}
         </p>
         {recommendations.loading ? (
-          <p role="status">Buscando recomendaciones…</p>
+          <CardRowSkeleton label="Buscando recomendaciones" />
         ) : recommendations.error ? (
           <div role="status" className="kata-notice kata-notice--warning">
             <p>{recommendations.error}</p>
@@ -194,17 +189,17 @@ export default function DiscoverPage() {
               Reintentar
             </Button>
           </div>
+        ) : recommended.length === 0 ? (
+          <p className="text-[var(--text-secondary)]">Hoy no hay sugerencias de este tipo.</p>
         ) : (
           <HorizontalScroll>
-            {recommendations.items
-              .filter((item) => !inLibrary(item))
-              .map((item) => (
-                <DiscoverCard
-                  key={`${item.provider}-${item.externalId}`}
-                  item={item}
-                  onAdd={() => add(item)}
-                />
-              ))}
+            {recommended.map((item) => (
+              <DiscoverCard
+                key={`${item.provider}-${item.externalId}`}
+                item={item}
+                onAdd={() => add(item)}
+              />
+            ))}
           </HorizontalScroll>
         )}
       </section>

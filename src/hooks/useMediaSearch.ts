@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 import type { MediaType } from '@/types/media';
-import { normalizeResponse, type MediaResult } from '@/lib/media/results';
+import { interleaveResults, normalizeResponse, type MediaResult } from '@/lib/media/results';
 const types: MediaType[] = ['BOOK', 'MOVIE', 'SERIES', 'GAME'];
 const endpoints = { BOOK: 'books', MOVIE: 'movies', SERIES: 'series', GAME: 'games' };
 const labels = { BOOK: 'Libros', MOVIE: 'Películas', SERIES: 'Series', GAME: 'Juegos' };
@@ -57,7 +57,12 @@ export function useMediaSearch(initialType: MediaType | 'ALL' = 'ALL') {
           }
         }),
       );
-      if (active) setResponse({ key: searchKey, results: found.flat(), errors: failed });
+      if (active)
+        setResponse({
+          key: searchKey,
+          results: interleaveResults(found, query),
+          errors: failed,
+        });
     }, 400);
     return () => {
       active = false;

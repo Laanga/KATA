@@ -46,7 +46,7 @@ Pruebas reales de Auth, Storage, RLS e importación con Supabase local iniciado:
 ```sh
 npx supabase status -o json > /tmp/kata-local-supabase.json
 npm run test:integration
-PGPASSWORD=postgres psql -h 127.0.0.1 -p 54322 -U postgres -d postgres -f tests/db/library.sql -f tests/db/api.sql
+PGPASSWORD=postgres psql -h 127.0.0.1 -p 54322 -U postgres -d postgres -f tests/db/library.sql -f tests/db/api.sql -f tests/db/external-apps.sql
 ```
 
 El JSON temporal contiene credenciales locales: no se versiona. `KATA_LOCAL_CONFIG` permite indicar otra ruta. El script rechaza servidores que no sean locales y elimina sus cuentas de prueba al terminar.

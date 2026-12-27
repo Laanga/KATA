@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { User, Loader2 } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { authErrorMessage } from '@/lib/utils/authErrors';
 import toast from 'react-hot-toast';
 import { isValidUsername } from '@/lib/utils/validation';
 
@@ -69,7 +70,7 @@ export default function ChooseUsernamePage() {
       router.refresh();
     } catch (error) {
       console.error('Error al guardar username:', error);
-      toast.error(error instanceof Error ? error.message : 'Error al guardar el nombre de usuario');
+      toast.error(authErrorMessage(error, 'No pudimos guardar el nombre. Inténtalo de nuevo.'));
     } finally {
       setIsLoading(false);
     }

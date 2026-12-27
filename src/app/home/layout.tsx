@@ -3,11 +3,11 @@ import type { Metadata } from 'next';
 export const metadata: Metadata = {
   title: 'Home',
   description:
-    'Resumen de tu biblioteca personal. Visualiza tus estadísticas, items en progreso y actividad reciente.',
+    'Resumen de tu biblioteca personal. Visualiza tus estadísticas, títulos en curso y actividad reciente.',
   openGraph: {
     title: 'Home',
     description:
-      'Resumen de tu biblioteca personal. Visualiza tus estadísticas, items en progreso y actividad reciente.',
+      'Resumen de tu biblioteca personal. Visualiza tus estadísticas, títulos en curso y actividad reciente.',
   },
 };
 
