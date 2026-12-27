@@ -15,7 +15,6 @@ import { useRouter } from 'next/navigation';
 import { formatScore } from '@/lib/utils/dashboard';
 import { AnimatedGrid } from '@/components/AnimatedGrid';
 import { FadeIn } from '@/components/FadeIn';
-import { DashboardMetrics } from '@/components/dashboard/DashboardMetrics';
 import CollectionsSidebar from '@/components/collections/CollectionsSidebar';
 import CollectionsFilter from '@/components/collections/CollectionsFilter';
 import {
@@ -101,8 +100,6 @@ export default function LibraryPage() {
                 {totalItems === 1 ? 'título' : 'títulos'}
               </p>
             </div>
-
-            <DashboardMetrics />
 
             {/* Fija solo en escritorio: en móvil ocuparía demasiada pantalla */}
             <div className="lg:sticky lg:top-20 z-20 mb-6">

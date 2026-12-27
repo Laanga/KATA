@@ -262,27 +262,13 @@ body {
   opacity: 0;
   transition: opacity 0.3s ease-out;
 }
-.kata-card-actions {
-  opacity: 0;
-  transform: translateY(8px);
-  transition:
-    opacity 0.2s ease-out 0.1s,
-    transform 0.2s ease-out 0.1s;
-}
 .kata-card[data-coverless] .kata-card-overlay,
-.kata-card:is(:hover, :focus-within) :is(.kata-card-overlay, .kata-card-actions) {
+.kata-card:is(:hover, :focus-visible) .kata-card-overlay {
   opacity: 1;
 }
-.kata-card:is(:hover, :focus-within) .kata-card-actions {
-  transform: none;
-}
 @media (hover: none) {
-  .kata-card-overlay,
-  .kata-card-actions {
+  .kata-card-overlay {
     opacity: 1;
-  }
-  .kata-card-actions {
-    transform: none;
   }
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {

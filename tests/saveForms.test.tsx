@@ -29,7 +29,7 @@ it('keeps the add form open after a rejected database write', async () => {
   render(
     <AddItemModal isOpen onClose={onClose} prefilledType="BOOK" initialData={{ title: 'Book' }} />,
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Añadir a Biblioteca' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Añadir a mi biblioteca' }));
   await waitFor(() => expect(addItem).toHaveBeenCalledTimes(1));
   expect(onClose).not.toHaveBeenCalled();
   expect(screen.getByRole('dialog')).toBeInTheDocument();
@@ -56,7 +56,7 @@ it('waits for confirmation, blocks double clicks, and retries onboarding without
       initialData={{ title: 'Book' }}
     />,
   );
-  const button = screen.getByRole('button', { name: 'Añadir a Biblioteca' });
+  const button = screen.getByRole('button', { name: 'Añadir a mi biblioteca' });
   fireEvent.click(button);
   fireEvent.click(button);
   expect(addItem).toHaveBeenCalledTimes(1);
@@ -117,9 +117,35 @@ it('saves a new title with the clicked whole-star score, including zero', async 
       initialData={{ title: 'Rated book' }}
     />,
   );
+  fireEvent.click(screen.getByRole('button', { name: 'Completado' }));
   fireEvent.click(screen.getByRole('button', { name: '5 estrellas' }));
   expect(addItem).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: '0 estrellas' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Añadir a Biblioteca' }));
-  await waitFor(() => expect(addItem).toHaveBeenCalledWith(expect.objectContaining({ rating: 0 })));
+  fireEvent.click(screen.getByRole('button', { name: 'Añadir a mi biblioteca' }));
+  await waitFor(() =>
+    expect(addItem).toHaveBeenCalledWith(
+      expect.objectContaining({ rating: 0, status: 'COMPLETED' }),
+    ),
+  );
+});
+
+it('changes the status in one tap and deletes only after confirming', async () => {
+  const updateItem = vi.fn().mockResolvedValue(undefined);
+  const deleteItem = vi.fn().mockResolvedValue(undefined);
+  const onClose = vi.fn();
+  useMediaStore.setState({ items: [item], updateItem, deleteItem });
+  render(<EditItemModal item={item} isOpen onClose={onClose} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Completado' }));
+  // Cancelar la eliminación vuelve a la edición con los cambios intactos.
+  fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+  expect(deleteItem).not.toHaveBeenCalled();
+  expect(screen.getByRole('button', { name: 'Completado' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }));
+  await waitFor(() => expect(deleteItem).toHaveBeenCalledWith('id'));
+  await waitFor(() => expect(onClose).toHaveBeenCalled());
 });

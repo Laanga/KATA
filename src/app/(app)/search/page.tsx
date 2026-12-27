@@ -1,6 +1,6 @@
 'use client';
 import { MediaButton } from '@/components/ui/Button';
-import { Button } from '@/components/ui/Button';
+import { Button, ButtonLink } from '@/components/ui/Button';
 import { Chip } from '@/components/ui/Choice';
 import { TextInput } from '@/components/ui/Field';
 
@@ -160,10 +160,7 @@ function SearchContent({
           <>
             {/* Header */}
             <FadeIn direction="up" delay={0.1}>
-              <div className="text-center mb-8">
-                <div className="inline-flex items-center justify-center w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[var(--accent-primary)]/10 mb-4">
-                  <Search className="w-7 h-7 sm:w-8 sm:h-8 text-[var(--accent-primary)]" />
-                </div>
+              <div className="text-center mb-5 sm:mb-6">
                 <h1 className="kata-title-page">Buscar</h1>
                 <p className="text-[var(--text-secondary)] text-sm sm:text-base">
                   Un solo buscador para libros, películas, series y juegos
@@ -179,7 +176,7 @@ function SearchContent({
         )}
         {/* Search input */}
         <FadeIn direction="up" delay={0.15}>
-          <div className="relative max-w-2xl mx-auto group mb-6">
+          <div className="relative max-w-2xl mx-auto group mb-4">
             <Search
               className="absolute left-5 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)] group-focus-within:text-[var(--accent-primary)] transition-colors z-10"
               size={20}
@@ -209,22 +206,32 @@ function SearchContent({
 
         {/* Type filter chips */}
         <FadeIn direction="up" delay={0.2}>
-          <div className="mb-8 flex justify-center">
+          <div className="mb-6 flex justify-center">
             <div
               role="group"
               aria-label="Tipo de contenido"
-              className="flex flex-wrap items-center justify-center gap-1"
+              className="flex w-full items-center justify-between gap-1 sm:w-auto sm:justify-center"
             >
               {TYPE_FILTERS.map(({ value, label, Icon }) => {
                 const isActive = activeFilter === value;
                 const count = value === 'ALL' ? results.length : counts[value as MediaType];
                 return (
-                  <Chip key={value} onClick={() => setActiveFilter(value)} selected={isActive}>
-                    {Icon && <Icon size={16} className={isActive ? '' : 'opacity-70'} />}
+                  <Chip
+                    key={value}
+                    onClick={() => setActiveFilter(value)}
+                    selected={isActive}
+                    className="px-2.5 sm:px-3.5"
+                  >
+                    {Icon && (
+                      <Icon
+                        size={16}
+                        className={`hidden sm:block ${isActive ? '' : 'opacity-70'}`}
+                      />
+                    )}
                     <span>{label}</span>
                     {results.length > 0 && (activeFilter === 'ALL' || isActive) && (
                       <span
-                        className={`text-xs px-1.5 py-0.5 rounded-full ${
+                        className={`hidden text-xs px-1.5 py-0.5 rounded-full sm:inline ${
                           isActive
                             ? 'bg-[var(--accent-primary)]/20'
                             : 'bg-white/5 text-[var(--text-tertiary)]'
@@ -338,7 +345,10 @@ function SearchContent({
         {searchQuery.length >= 2 && !isSearching && errors.length === 0 && results.length === 0 && (
           <div className="text-center py-20">
             <p className="text-[var(--text-tertiary)] text-lg">
-              No se encontraron resultados para &quot;{searchQuery}&quot;
+              No hay resultados para &quot;{searchQuery}&quot;
+            </p>
+            <p className="mt-2 text-sm text-[var(--text-secondary)]">
+              Revisa cómo está escrito o prueba con el título original.
             </p>
           </div>
         )}
@@ -361,7 +371,15 @@ function SearchContent({
                 </p>
               </>
             ) : (
-              <p>Escribe un título para empezar a buscar.</p>
+              <>
+                <p className="mb-4">
+                  Escribe un título para guardarlo. Si no tienes nada en mente, mira qué encaja
+                  contigo.
+                </p>
+                <ButtonLink href="/discover" variant="secondary">
+                  Ver sugerencias
+                </ButtonLink>
+              </>
             )}
           </div>
         )}
