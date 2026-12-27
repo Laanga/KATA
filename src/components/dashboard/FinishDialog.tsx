@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
 import { StarRating } from '@/components/ui/StarRating';
 import { useMediaStore } from '@/lib/store';
-import { formatScore } from '@/lib/utils/dashboard';
+import { formatScore, isInProgress } from '@/lib/utils/dashboard';
 import type { MediaItem } from '@/types/media';
 
 /** Aparece con el título ya terminado: puntuar es un toque más y se puede dejar pasar. */
@@ -36,7 +36,7 @@ export function FinishDialog({
     }
   };
   return (
-    <Modal isOpen onClose={onClose} title="Terminado" size="sm">
+    <Modal isOpen onClose={onClose} title={item.type === 'MOVIE' ? 'Vista' : 'Terminado'} size="sm">
       <div className="space-y-5">
         <p className="kata-copy">
           ¿Qué te ha parecido <strong className="text-white">{item.title}</strong>?
@@ -55,7 +55,12 @@ export function FinishDialog({
           <Button
             variant="ghost"
             disabled={busy}
-            onClick={() => void save({ status: item.status }, 'Sigue en curso')}
+            onClick={() =>
+              void save(
+                { status: item.status },
+                isInProgress(item) ? 'Sigue en curso' : 'Sigue pendiente',
+              )
+            }
           >
             Deshacer
           </Button>

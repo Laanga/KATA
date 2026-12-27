@@ -19,6 +19,10 @@ export const STATUS_LABELS: Record<MediaStatus, string> = {
   DROPPED: 'Abandonado',
 };
 
+/** El estado como se lee en pantalla: una película se ha visto, no se «completa». */
+export const statusLabel = (type: MediaType, status: MediaStatus) =>
+  type === 'MOVIE' && status === 'COMPLETED' ? 'Vista' : STATUS_LABELS[status];
+
 // Type Colors (from CSS variables)
 export const TYPE_COLORS: Record<MediaType, string> = {
   BOOK: 'var(--color-book)',
@@ -50,6 +54,15 @@ export const VALID_STATUSES: Record<MediaType, MediaStatus[]> = {
   MOVIE: ['WANT_TO_WATCH', 'WATCHING', 'COMPLETED'],
   SERIES: ['WANT_TO_WATCH', 'WATCHING', 'COMPLETED', 'DROPPED'],
 };
+
+/**
+ * Estados que se ofrecen. Las películas solo se ven o no: «Viendo» sigue siendo válido para las
+ * copias y los títulos antiguos, y se muestra si es el que ya tienen.
+ */
+export const statusChoices = (type: MediaType, current?: MediaStatus) =>
+  VALID_STATUSES[type].filter(
+    (status) => type !== 'MOVIE' || status !== 'WATCHING' || status === current,
+  );
 
 // Type icons (emoji)
 export const TYPE_ICONS: Record<MediaType, string> = {

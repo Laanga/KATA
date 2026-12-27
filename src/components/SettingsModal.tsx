@@ -20,16 +20,10 @@ import {
   Lock,
   Mail,
   CheckCircle,
-  FileJson,
-  FileSpreadsheet,
+  Download,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import {
-  createBackup,
-  exportCSV,
-  parseImport,
-  type LibraryBackup,
-} from '@/lib/utils/libraryTransfer';
+import { createBackup, parseBackup, type LibraryBackup } from '@/lib/utils/libraryTransfer';
 import { sameMedia } from '@/lib/utils/mediaIdentity';
 import { ConnectedApps } from './ConnectedApps';
 import { DeleteAccount } from './DeleteAccount';
@@ -127,34 +121,18 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
     }
   };
 
-  const handleExportJSON = () => {
-    const dataStr = JSON.stringify(createBackup(items, collections, relationships), null, 2);
+  const handleExport = () => {
+    const dataStr = JSON.stringify(createBackup(items, collections, relationships));
     const dataBlob = new Blob([dataStr], { type: 'application/json' });
     const url = URL.createObjectURL(dataBlob);
 
     const link = document.createElement('a');
     link.href = url;
-    link.download = `kata-export-${new Date().toISOString().split('T')[0]}.json`;
+    link.download = `kata-copia-${new Date().toISOString().split('T')[0]}.json`;
     link.click();
 
     URL.revokeObjectURL(url);
-    toast.success(`Biblioteca exportada como JSON (${items.length} títulos)`);
-  };
-
-  const handleExportCSV = () => {
-    const csvContent = exportCSV(items);
-
-    // Crear blob y descargar
-    const blob = new Blob(['\ufeff' + csvContent], { type: 'text/csv;charset=utf-8;' }); // BOM para Excel
-    const url = URL.createObjectURL(blob);
-
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `kata-export-${new Date().toISOString().split('T')[0]}.csv`;
-    link.click();
-
-    URL.revokeObjectURL(url);
-    toast.success(`Biblioteca exportada como CSV (${items.length} títulos)`);
+    toast.success(`Copia descargada (${items.length} títulos)`);
   };
 
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -166,7 +144,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
       return;
     }
     try {
-      setPendingImport(parseImport(await file.text(), file.name));
+      setPendingImport(parseBackup(await file.text()));
       setReplaceImport(false);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : 'Archivo inválido');
@@ -516,56 +494,42 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
             Gestión de datos
           </h3>
           <div className="space-y-1.5 sm:space-y-3">
-            {/* Export JSON */}
-            <ActionButton onClick={handleExportJSON}>
-              <FileJson
+            {/* Copia de la biblioteca */}
+            <ActionButton onClick={handleExport}>
+              <Download
                 size={16}
                 className="text-[var(--accent-primary)] flex-shrink-0 sm:w-5 sm:h-5"
               />
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-medium text-white sm:text-sm">Exportar como JSON</p>
+                <p className="text-xs font-medium text-white sm:text-sm">Descargar una copia</p>
                 <p className="text-xs text-[var(--text-tertiary)] line-clamp-1 sm:text-sm">
-                  Descarga tu biblioteca en formato JSON ({items.length} títulos)
+                  {items.length} títulos con tus notas y colecciones
                 </p>
               </div>
             </ActionButton>
 
-            {/* Export CSV */}
-            <ActionButton onClick={handleExportCSV}>
-              <FileSpreadsheet
-                size={16}
-                className="text-[var(--accent-primary)] flex-shrink-0 sm:w-5 sm:h-5"
-              />
-              <div className="flex-1 min-w-0">
-                <p className="text-xs font-medium text-white sm:text-sm">Exportar como CSV</p>
-                <p className="text-xs text-[var(--text-tertiary)] line-clamp-1 sm:text-sm">
-                  Descarga tu biblioteca en formato CSV para Excel ({items.length} títulos)
-                </p>
-              </div>
-            </ActionButton>
-
-            {/* Import */}
+            {/* Restaurar */}
             <FilePicker
-              accept=".json,.csv"
+              accept=".json,application/json"
               onChange={handleImport}
               disabled={isTransferring}
-              aria-label="Importar biblioteca"
+              aria-label="Restaurar una copia"
             >
               <Upload
                 size={16}
                 className="text-[var(--accent-primary)] flex-shrink-0 sm:w-5 sm:h-5"
               />
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-medium text-white sm:text-sm">Importar biblioteca</p>
+                <p className="text-xs font-medium text-white sm:text-sm">Restaurar una copia</p>
                 <p className="text-xs text-[var(--text-tertiary)] line-clamp-1 sm:text-sm">
-                  Restaurar desde una exportación JSON o CSV
+                  Elige el archivo que descargaste de Kata
                 </p>
               </div>
             </FilePicker>
 
             {pendingImport && (
               <div className="kata-panel kata-panel--accent space-y-3" aria-live="polite">
-                <p className="font-medium">Revisar importación</p>
+                <p className="font-medium">Revisar la copia</p>
                 <p className="text-sm text-[var(--text-secondary)]">
                   {pendingImport.items.length} elementos · {pendingImport.collections?.length || 0}{' '}
                   colecciones ·{' '}

@@ -219,6 +219,7 @@ describe('FinishDateField', () => {
     const [value, setValue] = useState(initial);
     return (
       <FinishDateField
+        type="BOOK"
         value={value}
         onChange={(next) => {
           setValue(next);

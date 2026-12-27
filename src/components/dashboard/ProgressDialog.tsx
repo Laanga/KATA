@@ -3,6 +3,7 @@ import { useState } from 'react';
 import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
 import { Modal } from '@/components/ui/Modal';
+import { MediaCover } from '@/components/media/MediaCover';
 import { ProgressField } from '@/components/media/ProgressField';
 import { useTitleDetails } from '@/hooks/useTitleDetails';
 import { useMediaStore } from '@/lib/store';
@@ -83,10 +84,19 @@ export function ProgressDialog({
     );
 
   return (
-    <Modal isOpen onClose={onClose} title="Actualizar progreso" size="sm">
+    <Modal isOpen onClose={onClose} title="¿Por dónde vas?" size="sm">
       <form onSubmit={save} className="space-y-5">
-        <p className="kata-copy">{item.title}</p>
-        <ProgressField media={item} value={progress} onChange={setProgress} />
+        <div className="flex items-center gap-4">
+          <MediaCover
+            src={item.coverUrl}
+            alt=""
+            width={56}
+            height={84}
+            className="h-21 w-14 shrink-0 rounded-lg object-cover"
+          />
+          <p className="kata-title-dialog line-clamp-2 min-w-0">{item.title}</p>
+        </div>
+        <ProgressField media={item} value={progress} onChange={setProgress} hideLegend />
         <div className="kata-action-row">
           <Button variant="ghost" disabled={busy} onClick={onClose}>
             Cancelar

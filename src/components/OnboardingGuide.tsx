@@ -10,7 +10,7 @@ import { Panel } from '@/components/ui/Panel';
 import { Button } from '@/components/ui/Button';
 import { MediaCover } from '@/components/media/MediaCover';
 import { useMediaStore } from '@/lib/store';
-import { STATUS_LABELS } from '@/lib/utils/constants';
+import { statusLabel } from '@/lib/utils/constants';
 import type { UserPreferences } from '@/types/supabase';
 import type { MediaType } from '@/types/media';
 
@@ -181,7 +181,9 @@ export function OnboardingGuide({
                 />
                 <div>
                   <p className="font-medium line-clamp-2">{firstItem.title}</p>
-                  <p className="mt-1 text-sm text-emerald-300">{STATUS_LABELS[firstItem.status]}</p>
+                  <p className="mt-1 text-sm text-emerald-300">
+                    {statusLabel(firstItem.type, firstItem.status)}
+                  </p>
                 </div>
               </Panel>
             )}

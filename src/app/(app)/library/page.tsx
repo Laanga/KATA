@@ -20,7 +20,7 @@ import CollectionsFilter from '@/components/collections/CollectionsFilter';
 import {
   TYPE_COLORS,
   TYPE_LABELS,
-  STATUS_LABELS,
+  statusLabel,
   STATUS_COLORS,
   typeColor,
 } from '@/lib/utils/constants';
@@ -170,7 +170,7 @@ export default function LibraryPage() {
                                 backgroundColor: 'rgba(255,255,255,0.04)',
                               }}
                             >
-                              {STATUS_LABELS[item.status]}
+                              {statusLabel(item.type, item.status)}
                             </span>
                           </div>
                           <h3 className="kata-title-dialog mb-0.5 truncate">{item.title}</h3>

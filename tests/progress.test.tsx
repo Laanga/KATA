@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { ProgressField } from '@/components/media/ProgressField';
 import { KataCard } from '@/components/media/KataCard';
+import { StatusPicker } from '@/components/media/StatusPicker';
 import { useTitleDetails, type TitleDetailsState } from '@/hooks/useTitleDetails';
 import {
   cleanProgress,
@@ -17,6 +18,10 @@ import type { TitleDetails } from '@/types/details';
 import type { MediaItem, MediaProgress, MediaType } from '@/types/media';
 
 vi.mock('@/hooks/useTitleDetails', () => ({ useTitleDetails: vi.fn() }));
+vi.mock('@/hooks/useEpisodeNames', () => ({
+  useEpisodeNames: (id: string | undefined, season: number) =>
+    id && season === 2 ? ['El Norte no olvida', 'Las tierras de la noche'] : [],
+}));
 vi.mock('@/components/media/MediaCover', () => ({ MediaCover: () => null }));
 
 const seasons = [
@@ -34,7 +39,6 @@ describe('textos y porcentaje', () => {
       'T2 · Episodio 5 de 10',
     );
     expect(progressLabel('SERIES', { current: 5 })).toBe('Episodio 5');
-    expect(progressLabel('MOVIE', { current: 45, total: 120 })).toBe('Minuto 45 de 120');
     expect(progressLabel('GAME', { current: 12, total: 40 })).toBe('12 h jugadas de unas 40');
     expect(progressLabel('GAME', { current: 1 })).toBe('1 h jugada');
     expect(progressLabel('GAME', { current: 12.5 })).toBe('12,5 h jugadas');
@@ -131,7 +135,6 @@ function Field({ type, value = null }: { type: MediaType; value?: MediaProgress 
 }
 const type = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
-const TOTAL_EPISODES = 'Total de episodios de la temporada';
 
 describe('ProgressField', () => {
   beforeEach(() => {
@@ -160,15 +163,15 @@ describe('ProgressField', () => {
   });
   it('can be typed while loading or failing, and adopts a total that arrives later', () => {
     respond(null, { loading: true });
-    const view = render(<Field type="MOVIE" />);
+    const view = render(<Field type="BOOK" />);
     expect(screen.getByRole('status')).toHaveTextContent('Buscando');
-    type('Minuto', '45');
+    type('Página', '45');
     expect(onChange).toHaveBeenLastCalledWith({ current: 45 });
     respond(null, { error: 'fallo' });
-    view.rerender(<Field type="MOVIE" />);
+    view.rerender(<Field type="BOOK" />);
     expect(screen.getByRole('status')).toHaveTextContent('No se ha podido buscar');
-    respond({ runtimeMinutes: 120 });
-    view.rerender(<Field type="MOVIE" />);
+    respond({ pages: 120 });
+    view.rerender(<Field type="BOOK" />);
     expect(onChange).toHaveBeenLastCalledWith({ current: 45, total: 120 });
     expect(onChange).toHaveBeenCalledTimes(2);
   });
@@ -193,31 +196,70 @@ describe('ProgressField', () => {
     expect(screen.getByLabelText('Horas jugadas')).toHaveValue('12,5');
     expect(onChange).toHaveBeenLastCalledWith({ current: 12.5, total: 40.3 });
   });
-  it('chooses among known seasons and takes the episodes of each one', () => {
+  it('asks for season and episode with two selects of real options', () => {
+    respond({ seasons, provider: 'tmdb', externalId: '1399' });
+    render(<Field type="SERIES" />);
+    const options = (label: string) =>
+      within(screen.getByLabelText(label))
+        .getAllByRole('option')
+        .map((option) => option.textContent);
+    expect(options('Temporada')).toEqual(['Temporada 1', 'Temporada 2', 'Temporada 3']);
+    expect(options('Episodio')).toHaveLength(9);
+    expect(screen.getByLabelText('Episodio')).toHaveDisplayValue('Sin empezar');
+    expect(onChange).not.toHaveBeenCalled();
+    type('Episodio', '8');
+    expect(onChange).toHaveBeenLastCalledWith({ current: 8, total: 8, season: 1 });
+    // Otra temporada empieza por su primer episodio, y se ve antes de guardar.
+    type('Temporada', '2');
+    expect(onChange).toHaveBeenLastCalledWith({ current: 1, total: 10, season: 2 });
+    expect(options('Episodio')).toHaveLength(10);
+    type('Episodio', '2');
+    expect(onChange).toHaveBeenLastCalledWith({ current: 2, total: 10, season: 2 });
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Has visto hasta «Las tierras de la noche». Llevas 10 de 24.',
+    );
+  });
+  it('opens where the person is, comes back to it and can be cleared', () => {
     respond({ seasons });
     render(<Field type="SERIES" value={{ current: 5, total: 10, season: 2 }} />);
-    const season = screen.getByLabelText('Temporada');
-    expect(season.tagName).toBe('SELECT');
-    expect(season).toHaveValue('2');
-    type('Temporada', '3');
-    expect(screen.getByLabelText(TOTAL_EPISODES)).toHaveValue('6');
-    expect(onChange).toHaveBeenLastCalledWith({ current: 1, total: 6, season: 3 });
-    // Volver atrás recupera lo que había.
+    expect(screen.getByLabelText('Temporada')).toHaveDisplayValue('Temporada 2');
+    expect(screen.getByLabelText('Episodio')).toHaveDisplayValue('Episodio 5');
+    expect(screen.getByRole('status')).toHaveTextContent('Has visto hasta el episodio 5');
+    type('Temporada', '1');
+    expect(onChange).toHaveBeenLastCalledWith({ current: 1, total: 8, season: 1 });
     type('Temporada', '2');
     expect(onChange).toHaveBeenLastCalledWith({ current: 5, total: 10, season: 2 });
+    type('Temporada', '1');
+    type('Episodio', '');
+    expect(onChange).toHaveBeenLastCalledWith(null);
   });
-  it('keeps the season as a number when unknown, even if the list arrives while typing', () => {
+  it('treats the catalogue pages as a proposal: another edition can go past them', () => {
+    respond({ pages: 350 });
+    render(<Field type="BOOK" />);
+    type('Página', '400');
+    expect(screen.getByRole('status')).toHaveTextContent('Tu edición tiene más');
+    expect(onChange).toHaveBeenLastCalledWith({ current: 400 });
+  });
+  it('can be written by hand, also while the episodes are still loading', () => {
+    respond(null, { loading: true });
     const view = render(<Field type="SERIES" />);
-    const season = screen.getByLabelText('Temporada');
-    expect(season).toHaveValue('1');
-    fireEvent.focus(season);
+    fireEvent.click(screen.getByRole('button', { name: 'Escribirlo a mano' }));
     type('Temporada', '2');
     type('Episodio', '4');
     expect(onChange).toHaveBeenLastCalledWith({ current: 4, season: 2 });
     respond({ seasons });
     view.rerender(<Field type="SERIES" />);
-    expect(screen.getByLabelText('Temporada')).toBe(season);
+    expect(screen.getByLabelText('Episodio')).toHaveValue('4');
     expect(onChange).toHaveBeenLastCalledWith({ current: 4, total: 10, season: 2 });
+  });
+  it('stays in numbers without a list or when the saved count does not match it', () => {
+    const view = render(<Field type="SERIES" />);
+    expect(screen.getByLabelText('Episodio')).toBeInTheDocument();
+    view.unmount();
+    respond({ seasons });
+    render(<Field type="SERIES" value={{ current: 62, season: 1 }} />);
+    expect(screen.getByLabelText('Episodio')).toHaveValue('62');
+    expect(onChange).not.toHaveBeenCalled();
   });
 });
 
@@ -236,4 +278,17 @@ it('shows progress on library cards only while the title is in progress', () => 
   expect(screen.getByText('Viendo · T2 E5')).toBeInTheDocument();
   view.rerender(<KataCard item={{ ...item, status: 'COMPLETED' }} />);
   expect(screen.getByText('Completado')).toBeInTheDocument();
+});
+
+it('films are only seen or not, without losing an older «Viendo»', () => {
+  const choose = vi.fn();
+  const names = () => screen.getAllByRole('button').map((button) => button.textContent);
+  const view = render(<StatusPicker type="MOVIE" value="WANT_TO_WATCH" onChange={choose} />);
+  expect(names()).toEqual(['Quiero ver', 'Vista']);
+  fireEvent.click(screen.getByRole('button', { name: 'Vista' }));
+  expect(choose).toHaveBeenCalledWith('COMPLETED');
+  view.rerender(<StatusPicker type="MOVIE" value="WATCHING" onChange={choose} />);
+  expect(names()).toEqual(['Quiero ver', 'Viendo', 'Vista']);
+  view.rerender(<StatusPicker type="SERIES" value="WATCHING" onChange={choose} />);
+  expect(names()).toEqual(['Quiero ver', 'Viendo', 'Completado', 'Abandonado']);
 });

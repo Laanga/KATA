@@ -23,8 +23,8 @@ export default function HelpPage() {
       <InfoSection title="Guardar y organizar">
         <p>
           Entra en Buscar, escribe un título y tócalo para guardarlo. Puedes marcarlo como
-          pendiente, en curso o completado, ponerle nota y escribir una reseña. Para cambiarlo
-          después, pulsa Editar en tu biblioteca.
+          pendiente, en curso o completado (las películas, solo vistas o sin ver), ponerle nota y
+          escribir una reseña. Para cambiarlo después, pulsa Editar en tu biblioteca.
         </p>
         <p>
           Las colecciones sirven para agrupar títulos a tu manera. Créalas en Biblioteca y añade
@@ -33,8 +33,8 @@ export default function HelpPage() {
       </InfoSection>
       <InfoSection title="Llevarte tus datos o traerlos">
         <p>
-          En Perfil → Ajustes puedes exportar tu biblioteca en JSON o CSV. El JSON es la copia
-          completa, con las colecciones, y se puede volver a importar en el mismo sitio.
+          En Perfil → Ajustes puedes descargar una copia de tu biblioteca, con tus notas y
+          colecciones, y restaurarla en el mismo sitio.
         </p>
       </InfoSection>
       <InfoSection title="No puedo entrar">

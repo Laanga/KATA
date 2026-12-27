@@ -352,6 +352,23 @@ it('keeps the season of a series and rejects progress that does not fit the type
   expect(foreign.metadata).toEqual({});
 });
 
+it('treats films as seen or not, without progress', async () => {
+  expect(
+    (await call('kata_add_item', { type: 'MOVIE', title: 'Heat', status: 'WATCHING' })).isError,
+  ).toBe(true);
+  const { data } = await call('kata_add_item', {
+    type: 'MOVIE',
+    title: 'Heat',
+    status: 'WANT_TO_WATCH',
+  });
+  const film = db.tables.media_items.find((r) => r.title === 'Heat')!;
+  expect(data).toBeTruthy();
+  const update = (args: object) => call('kata_update_item', { id: film.id, ...args });
+  expect((await update({ progress: { current: 45 } })).isError).toBe(true);
+  expect((await update({ status: 'WATCHING' })).isError).toBe(true);
+  expect((await update({ status: 'COMPLETED' })).data.after.status).toBe('COMPLETED');
+});
+
 it('can stop using the film catalogue without breaking the rest', async () => {
   vi.stubEnv('KATA_MCP_TMDB', 'off');
   expect((await call('kata_search_catalog', { type: 'SERIES', query: 'x' })).isError).toBe(true);

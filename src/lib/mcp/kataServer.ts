@@ -2,9 +2,9 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { findGoogleBook, searchCatalog } from '@/lib/api/catalog';
-import { VALID_STATUSES } from '@/lib/utils/constants';
+import { statusChoices } from '@/lib/utils/constants';
 import { sameMedia } from '@/lib/utils/mediaIdentity';
-import { cleanProgress } from '@/lib/utils/progress';
+import { cleanProgress, hasProgress } from '@/lib/utils/progress';
 import {
   dbRowToMediaItem,
   mediaItemToDbInsert,
@@ -53,7 +53,7 @@ const progressInput = z
       .number()
       .min(0)
       .max(100_000)
-      .describe('Página (libros), episodio (series), minuto (películas) u horas jugadas (juegos)'),
+      .describe('Página (libros), episodio (series) u horas jugadas (juegos)'),
     total: z
       .number()
       .min(1)
@@ -100,6 +100,8 @@ function mergeProgress(
   { type, progress: saved }: MediaItem,
   input: { current: number; total?: number | null; season?: number },
 ) {
+  if (!hasProgress(type))
+    return 'Las películas no llevan progreso: usa status COMPLETED si la ha visto';
   if (type !== 'SERIES' && input.season !== undefined) return 'season solo se usa en series';
   if (type !== 'GAME' && ![input.current, input.total ?? 0].every(Number.isInteger))
     return 'Solo los juegos admiten decimales en el progreso';
@@ -125,7 +127,7 @@ function compact(item: MediaItem) {
     author: item.author,
     platform: item.platform,
     review: item.review,
-    progress: item.progress ?? undefined,
+    progress: (hasProgress(item.type) && item.progress) || undefined,
     added: item.createdAt.slice(0, 10),
     completed: item.completedAt?.slice(0, 10),
   };
@@ -249,8 +251,8 @@ export function createKataServer(ctx: KataContext) {
       instructions: [
         'Kata es la biblioteca personal del usuario de películas, series, libros y videojuegos, con estado, nota de 0 a 5 y reseñas.',
         'Para recomendar, llama primero a kata_profile, no recomiendes títulos que ya estén en la biblioteca y usa kata_search_catalog para comprobar que existen.',
-        'Estados: películas y series WANT_TO_WATCH/WATCHING; libros WANT_TO_READ/READING; juegos WANT_TO_PLAY/PLAYING; todos COMPLETED; DROPPED en todos menos películas.',
-        'progress indica por dónde va: página, episodio y temporada, minuto u horas jugadas, según el tipo. Se actualiza con kata_update_item.',
+        'Estados: películas WANT_TO_WATCH (sin ver) o COMPLETED (vista); series WANT_TO_WATCH/WATCHING; libros WANT_TO_READ/READING; juegos WANT_TO_PLAY/PLAYING; series, libros y juegos, además, COMPLETED y DROPPED.',
+        'progress indica por dónde va: página, episodio y temporada u horas jugadas, según el tipo; las películas no lo llevan. Se actualiza con kata_update_item.',
         'Antes de añadir, busca el título con kata_search_catalog y pasa provider y external_id para guardar portada y géneros. Entre ediciones del mismo libro, elige una con has_cover.',
       ].join(' '),
     },
@@ -436,8 +438,8 @@ export function createKataServer(ctx: KataContext) {
     },
     safe(async (args) => {
       const type = args.type as MediaType;
-      if (!VALID_STATUSES[type].includes(args.status))
-        return fail(`Estado no válido para ${type}. Usa: ${VALID_STATUSES[type].join(', ')}`);
+      if (!statusChoices(type).includes(args.status))
+        return fail(`Estado no válido para ${type}. Usa: ${statusChoices(type).join(', ')}`);
       if (!!args.provider !== !!args.external_id) return fail('provider y external_id van juntos');
 
       // Completa los datos desde el catálogo, como hace la app al guardar un resultado.
@@ -515,9 +517,9 @@ export function createKataServer(ctx: KataContext) {
       const row = await loadItem(ctx, id);
       if (!row) return fail('No existe ese título en la biblioteca');
       const current = dbRowToMediaItem(row);
-      if (status && !VALID_STATUSES[current.type].includes(status))
+      if (status && !statusChoices(current.type).includes(status))
         return fail(
-          `Estado no válido para ${current.type}. Usa: ${VALID_STATUSES[current.type].join(', ')}`,
+          `Estado no válido para ${current.type}. Usa: ${statusChoices(current.type).join(', ')}`,
         );
       const updates: Partial<MediaItem> = {};
       if (status) updates.status = status;

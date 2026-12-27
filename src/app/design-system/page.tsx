@@ -6,6 +6,7 @@ import { Button, IconButton, ActionButton, MediaButton } from '@/components/ui/B
 import { TextInput, TextArea, NativeSelect } from '@/components/ui/Field';
 import { Chip, RadioChoice, ColorSwatch, Checkbox, FilePicker } from '@/components/ui/Choice';
 import { Panel } from '@/components/ui/Panel';
+import { ProgressBar } from '@/components/ui/ProgressBar';
 import { StarRating } from '@/components/ui/StarRating';
 import { Modal } from '@/components/ui/Modal';
 
@@ -118,6 +119,10 @@ export default function DesignSystemPage() {
               Películas
             </RadioChoice>
           </fieldset>
+          <div>
+            <p className="kata-label">Llevas 8 de 20</p>
+            <ProgressBar percent={40} />
+          </div>
           <Panel tone="subtle">
             <p className="kata-title-dialog">Superficie discreta</p>
             <p className="mt-2 text-sm text-[var(--text-secondary)]">

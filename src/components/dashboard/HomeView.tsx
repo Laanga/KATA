@@ -6,9 +6,9 @@ import toast from 'react-hot-toast';
 import { useAuth } from '@/components/AuthProvider';
 import { useMediaStore } from '@/lib/store';
 import { getDashboardSummary, isInProgress, isPending } from '@/lib/utils/dashboard';
-import { cn } from '@/lib/utils/cn';
-import { STATUS_LABELS, TYPE_LABELS } from '@/lib/utils/constants';
+import { statusLabel, TYPE_LABELS } from '@/lib/utils/constants';
 import {
+  hasProgress,
   isProgressEnd,
   needsSeasons,
   nextStep,
@@ -20,6 +20,7 @@ import { useTitleDetails } from '@/hooks/useTitleDetails';
 import { Button, ButtonLink, MediaButton } from '@/components/ui/Button';
 import { HorizontalScroll } from '@/components/ui/HorizontalScroll';
 import { Panel } from '@/components/ui/Panel';
+import { ProgressBar } from '@/components/ui/ProgressBar';
 import { DashboardSkeleton } from '@/components/ui/Skeleton';
 import { AssistantNotice } from '@/components/dashboard/AssistantNotice';
 import { FinishDialog } from '@/components/dashboard/FinishDialog';
@@ -28,10 +29,9 @@ import { MediaCover } from '@/components/media/MediaCover';
 import { EditItemModal } from '@/components/media/EditItemModal';
 import type { GroupedStatus, MediaItem, MediaStatus, MediaType } from '@/types/media';
 
-const STARTED: Record<MediaType, MediaStatus> = {
+const STARTED: Record<Exclude<MediaType, 'MOVIE'>, MediaStatus> = {
   BOOK: 'READING',
   GAME: 'PLAYING',
-  MOVIE: 'WATCHING',
   SERIES: 'WATCHING',
 };
 
@@ -69,7 +69,9 @@ function ContinueCard({
   const [busy, setBusy] = useState<'step' | 'finish' | null>(null);
   // El estado llega tarde para un doble toque; la referencia, no.
   const locked = useRef(false);
-  const { progress, type } = item;
+  const { type } = item;
+  const isFilm = !hasProgress(type);
+  const progress = isFilm ? null : item.progress;
   const { details } = useTitleDetails(needsSeasons(type, progress) ? item : null);
   const step = nextStep(type, progress, details?.seasons);
   const percent = progressPercent(progress);
@@ -136,24 +138,10 @@ function ContinueCard({
       <p className="mt-0.5 truncate text-xs text-[var(--text-secondary)]">
         {progress
           ? progressLabel(type, progress)
-          : `${TYPE_LABELS[type]} · ${STATUS_LABELS[item.status]}`}
+          : `${TYPE_LABELS[type]} · ${statusLabel(type, item.status)}`}
       </p>
-      {/* El texto de arriba ya dice lo mismo. Sin total queda el hueco, para alinear los botones. */}
-      <div
-        aria-hidden="true"
-        className={cn(
-          'mt-2 mb-3 h-1 overflow-hidden rounded-full',
-          percent !== null && 'bg-white/5',
-        )}
-      >
-        {percent !== null && (
-          <div
-            className="h-full rounded-full bg-[var(--accent-primary)]"
-            style={{ width: `${percent}%` }}
-          />
-        )}
-      </div>
-      {step ? (
+      <ProgressBar percent={percent} className="mt-2 mb-3" />
+      {isFilm ? null : step ? (
         <Button
           variant="outline"
           size="sm"
@@ -180,16 +168,16 @@ function ContinueCard({
         </Button>
       )}
       <Button
-        variant={ended ? 'outline' : 'ghost'}
+        variant={ended || isFilm ? 'outline' : 'ghost'}
         size="sm"
-        className="mt-1 w-full px-2"
-        aria-label={`Marcar ${item.title} como terminado`}
+        className={isFilm ? 'w-full px-2' : 'mt-1 w-full px-2'}
+        aria-label={`Marcar ${item.title} como ${isFilm ? 'vista' : 'terminado'}`}
         isLoading={busy === 'finish'}
         disabled={!!busy}
         onClick={() => void run('finish', onFinish)}
       >
         <Check size={16} aria-hidden="true" />
-        Terminado
+        {isFilm ? 'Ya la he visto' : 'Terminado'}
       </Button>
     </article>
   );
@@ -238,8 +226,11 @@ export function HomeView({ assistants }: { assistants: boolean }) {
   }
   async function start(item: MediaItem) {
     if (startingId) return;
+    const { type } = item;
     setStartingId(item.id);
-    if (await change(item, STARTED[item.type])) toast.success(`"${item.title}" ya está en curso`);
+    // Una película no se queda a medias: de pendiente pasa a vista.
+    if (type === 'MOVIE') await finish(item);
+    else if (await change(item, STARTED[type])) toast.success(`"${item.title}" ya está en curso`);
     setStartingId(null);
   }
 
@@ -321,7 +312,7 @@ export function HomeView({ assistants }: { assistants: boolean }) {
               <Panel tone="subtle">
                 <p className="kata-copy">
                   {next
-                    ? 'No tienes nada en curso. Empieza por la propuesta de abajo o elige entre tus pendientes.'
+                    ? 'No tienes nada en curso. Mira la propuesta de abajo o elige entre tus pendientes.'
                     : 'No tienes nada en curso ni pendiente. Busca algo nuevo cuando te apetezca.'}
                 </p>
               </Panel>
@@ -357,8 +348,17 @@ export function HomeView({ assistants }: { assistants: boolean }) {
                         isLoading={startingId === next.id}
                         onClick={() => void start(next)}
                       >
-                        <Play size={16} aria-hidden="true" />
-                        Empezar
+                        {next.type === 'MOVIE' ? (
+                          <>
+                            <Check size={16} aria-hidden="true" />
+                            Ya la he visto
+                          </>
+                        ) : (
+                          <>
+                            <Play size={16} aria-hidden="true" />
+                            Empezar
+                          </>
+                        )}
                       </Button>
                       {pending.length > 1 && (
                         <Button variant="ghost" size="sm" onClick={() => setTurn(turn + 1)}>

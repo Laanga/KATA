@@ -228,7 +228,9 @@ export function AddItemModal({
         <div className="space-y-6">
           {/* Status */}
           <div>
-            <p className="kata-label">¿Por dónde vas?</p>
+            <p className="kata-label">
+              {formData.type === 'MOVIE' ? '¿La has visto?' : '¿Por dónde vas?'}
+            </p>
             <StatusPicker
               type={formData.type}
               value={formData.status}
@@ -238,6 +240,7 @@ export function AddItemModal({
 
           {formData.status === 'COMPLETED' && (
             <FinishDateField
+              type={formData.type}
               value={formData.completedAt}
               onChange={(completedAt) => setFormData({ ...formData, completedAt })}
             />

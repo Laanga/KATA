@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 import { fetchDetails, parseDetailsQuery, plainText } from '@/lib/api/details';
 import { GET } from '@/app/api/details/route';
+import { GET as getSeason } from '@/app/api/details/season/route';
 
 const authorize = vi.hoisted(() => vi.fn());
 vi.mock('@/lib/api/authorize', () => ({ authorizeApi: authorize }));
@@ -423,4 +424,23 @@ it('une las frases partidas por saltos de línea y conserva los párrafos', () =
   expect(
     plainText('Dominado por su\nmadre, toma una decisión en su vida,\npara siempre.\n\nOtro.'),
   ).toBe('Dominado por su madre, toma una decisión en su vida, para siempre.\n\nOtro.');
+});
+
+it('gives the episode names of a season and rejects anything that is not a number', async () => {
+  const season = (search: string) =>
+    getSeason(new NextRequest(`https://kata.test/api/details/season?${search}`));
+  const fetch = mockCatalog((url) =>
+    url.pathname === '/3/tv/1399/season/2'
+      ? { episodes: [{ episode_number: 62, name: 'El Norte no olvida' }, {}] }
+      : undefined,
+  );
+  const response = await season('id=1399&season=2');
+  expect(await response.json()).toEqual({ episodes: ['El Norte no olvida', ''] });
+  expect(response.headers.get('Cache-Control')).toBe('private, no-store');
+  fetch.mockClear();
+  for (const search of ['id=1399', 'id=../x&season=1', 'id=1399&season=1/x', 'id=0&season=1'])
+    expect((await season(search)).status).toBe(400);
+  authorize.mockResolvedValueOnce(Response.json({}, { status: 401 }));
+  expect((await season('id=1399&season=2')).status).toBe(401);
+  expect(fetch).not.toHaveBeenCalled();
 });

@@ -306,6 +306,17 @@ const fetchTmdb = (type: MediaType, id: string | number) =>
     }),
   );
 
+/**
+ * Nombres de los episodios de una temporada, en orden. Se omite su número porque algunas series
+ * cuentan de corrido (One Piece empieza la segunda temporada en el 62).
+ */
+export async function fetchEpisodeNames(showId: string, season: string): Promise<string[]> {
+  const raw = await getJson<{ episodes?: { name?: string }[] }>(
+    tmdbUrl(`tv/${showId}/season/${season}`, {}),
+  );
+  return (raw?.episodes ?? []).map((episode) => (episode.name ?? '').slice(0, 200));
+}
+
 function tmdbDetails(raw: TmdbDetails, type: MediaType): TitleDetails | null {
   const media = normalizeMedia(raw, type);
   if (!media) return null;
