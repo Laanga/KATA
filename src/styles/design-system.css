@@ -190,6 +190,55 @@
     border-color: var(--kata-selected-border);
     color: var(--kata-accent-text);
   }
+  .kata-calendar {
+    scroll-margin-block: var(--kata-space-4);
+    width: 100%;
+    max-width: 22rem;
+    padding: var(--kata-space-3);
+    border: 1px solid var(--kata-border);
+    border-radius: var(--kata-radius-card);
+    background: var(--kata-surface-soft);
+  }
+  .kata-calendar-weekday {
+    padding-bottom: var(--kata-space-1);
+    color: var(--text-tertiary);
+    font-size: 0.75rem;
+    font-weight: 500;
+  }
+  .kata-calendar-cell {
+    display: grid;
+    place-items: center;
+    width: 100%;
+    min-height: 2.5rem;
+    border: 1px solid transparent;
+    border-radius: var(--kata-radius-control);
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    transition: background var(--kata-duration);
+  }
+  .kata-calendar-cell:hover:not(:disabled) {
+    background: rgba(255, 255, 255, 0.08);
+  }
+  .kata-calendar-cell:disabled {
+    color: var(--text-tertiary);
+    opacity: 0.4;
+    cursor: not-allowed;
+  }
+  .kata-calendar-cell[aria-current='date'] {
+    border-color: var(--kata-selected-border);
+    color: var(--kata-accent-text);
+  }
+  .kata-calendar-cell[aria-pressed='true'] {
+    background: var(--kata-accent);
+    color: var(--kata-on-accent);
+    font-weight: 600;
+  }
+  .kata-calendar-cell:focus-visible {
+    outline: 2px solid var(--kata-accent-hover);
+    outline-offset: 1px;
+  }
   .kata-choice {
     display: flex;
     align-items: center;

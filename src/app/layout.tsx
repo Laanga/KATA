@@ -118,7 +118,11 @@ export const metadata: Metadata = {
     },
   },
   icons: {
-    icon: '/favicon.ico',
+    // Google solo muestra iconos de 48 px o más
+    icon: [
+      { url: '/favicon.ico', sizes: '48x48' },
+      { url: '/icons/android-chrome-192x192.png', sizes: '192x192', type: 'image/png' },
+    ],
     shortcut: '/favicon.ico',
     apple: '/apple-touch-icon.png',
   },

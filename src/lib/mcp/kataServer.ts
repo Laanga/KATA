@@ -6,6 +6,7 @@ import { findInCatalog } from '@/lib/api/details';
 import { statusChoices } from '@/lib/utils/constants';
 import { sameMedia } from '@/lib/utils/mediaIdentity';
 import { cleanProgress, hasProgress } from '@/lib/utils/progress';
+import { SITE_URL } from '@/lib/utils/site';
 import {
   dbRowToMediaItem,
   mediaItemToDbInsert,
@@ -247,7 +248,17 @@ const lower = (s?: string) => (s ?? '').toLocaleLowerCase();
 
 export function createKataServer(ctx: KataContext) {
   const server = new McpServer(
-    { name: 'kata', version: '1.0.0' },
+    {
+      name: 'kata',
+      title: 'Kata',
+      version: '1.0.0',
+      websiteUrl: SITE_URL,
+      icons: [192, 512].map((size) => ({
+        src: `${SITE_URL}/icons/android-chrome-${size}x${size}.png`,
+        mimeType: 'image/png',
+        sizes: [`${size}x${size}`],
+      })),
+    },
     {
       instructions: [
         'Kata es la biblioteca personal del usuario de películas, series, libros y videojuegos, con estado, nota de 0 a 5 y reseñas.',

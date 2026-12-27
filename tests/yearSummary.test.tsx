@@ -238,35 +238,37 @@ describe('FinishDateField', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Hoy' }));
     expect(onChange).toHaveBeenLastCalledWith(confirmedDay(today()));
 
+    fireEvent.click(screen.getByRole('button', { name: 'Ayer' }));
+    const now = new Date();
+    expect(onChange).toHaveBeenLastCalledWith(
+      new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12).toISOString(),
+    );
+
     fireEvent.click(screen.getByRole('button', { name: 'Otra fecha' }));
-    expect(onChange).toHaveBeenCalledTimes(1);
-    const input = screen.getByLabelText('Fecha en que lo terminaste');
-    expect(input).toHaveAttribute('max', today());
-    fireEvent.change(input, { target: { value: '2020-02-29' } });
+    expect(onChange).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole('button', { name: /cambiar mes o año/ }));
+    fireEvent.click(screen.getByRole('button', { name: /cambiar año/ }));
+    fireEvent.click(screen.getByRole('button', { name: '2020' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Febrero' }));
+    fireEvent.click(screen.getByRole('button', { name: 'sábado, 29 de febrero de 2020' }));
     expect(onChange).toHaveBeenLastCalledWith(new Date(2020, 1, 29, 12).toISOString());
+    expect(screen.queryByRole('grid')).toBeNull();
+    expect(
+      screen.getByRole('button', {
+        name: 'Día en que lo terminaste: sábado, 29 de febrero de 2020',
+      }),
+    ).toHaveFocus();
 
     fireEvent.click(screen.getByRole('button', { name: 'No me acuerdo' }));
     expect(onChange).toHaveBeenLastCalledWith('');
-    expect(screen.queryByLabelText('Fecha en que lo terminaste')).toBeNull();
-  });
-
-  it('mantiene lo escrito a medias sin aceptarlo ni aceptar el futuro', () => {
-    const onChange = vi.fn();
-    render(<Field initial="" onChange={onChange} />);
-    fireEvent.click(screen.getByRole('button', { name: 'Otra fecha' }));
-    const input = screen.getByLabelText('Fecha en que lo terminaste');
-    for (const value of ['0002-01-05', '2999-01-01']) {
-      fireEvent.change(input, { target: { value } });
-      expect(input).toHaveValue(value);
-      expect(input).toHaveAttribute('aria-invalid', 'true');
-    }
-    expect(onChange).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button', { name: /Día en que lo terminaste/ })).toBeNull();
   });
 
   it('explica cuando solo se sabe el año', () => {
     render(<Field initial={yearOnlyDate(2021)} onChange={vi.fn()} />);
     expect(screen.getByText(/Solo sabemos que fue en 2021/)).toBeInTheDocument();
-    expect(screen.getByLabelText('Fecha en que lo terminaste')).toHaveValue('');
+    fireEvent.click(screen.getByRole('button', { name: 'Día en que lo terminaste' }));
+    expect(screen.getByRole('grid', { name: 'enero de 2021' })).toBeInTheDocument();
   });
 });
 
