@@ -7,6 +7,7 @@ const auth = vi.hoisted(() => ({ getClaims: vi.fn(), getUser: vi.fn() }));
 vi.mock('@supabase/ssr', () => ({ createServerClient: () => ({ auth }) }));
 vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://example.supabase.co');
 vi.stubEnv('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'test');
+vi.stubEnv('NEXT_PUBLIC_SITE_URL', 'https://kata.laanga.xyz');
 const { proxy, config } = await import('@/proxy');
 
 const visit = async (path: string) =>
@@ -40,6 +41,18 @@ it('asks the server when the token predates choosing a username', async () => {
   expect(await visit('/home')).toBe('https://kata.test/verify-email');
   serverUser(null);
   expect(await visit('/home')).toBe('https://kata.test/');
+});
+
+it('moves pages from the old domain before checking the session', async () => {
+  const visitOld = async (path: string) =>
+    (await proxy(new NextRequest(`https://katalibrary.vercel.app${path}`, OLD_HOST))).headers.get(
+      'location',
+    );
+  const OLD_HOST = { headers: { host: 'katalibrary.vercel.app' } };
+  expect(await visitOld('/library?type=movie')).toBe('https://kata.laanga.xyz/library?type=movie');
+  expect(auth.getClaims).not.toHaveBeenCalled();
+  expect(matches({ config, nextConfig: {}, url: '/mcp' })).toBe(false);
+  expect(matches({ config, nextConfig: {}, url: '/api/mcp/x' })).toBe(false);
 });
 
 describe('external app connection', () => {
