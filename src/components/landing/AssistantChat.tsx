@@ -47,7 +47,7 @@ const TURNS: { ask: string; answer: ReactNode; cover: string; title: string; don
 /** Conversación real con un asistente conectado, recortada. */
 export function AssistantChat() {
   return (
-    <figure className="kata-dialog-panel p-4 sm:p-7">
+    <figure className="kata-panel kata-panel--raised p-4 sm:p-7">
       <div className="space-y-8 leading-relaxed">
         {TURNS.map(({ ask, answer, cover, title, done }) => (
           <div key={title} className="space-y-4">

@@ -22,15 +22,17 @@ export function Navbar() {
   ];
 
   return (
-    <>
+    <header className="contents">
       {/* Logo - top left */}
       <Link
         href="/home"
-        aria-label="Kata - Inicio"
+        aria-label="Kata, inicio"
         className="hidden md:flex fixed top-5 left-6 z-50 items-center gap-1.5 text-lg font-bold tracking-tight text-white transition-opacity hover:opacity-80"
       >
         <span>Kata</span>
-        <span className="font-serif text-[var(--accent-primary)]">型</span>
+        <span aria-hidden="true" className="font-serif text-[var(--accent-primary)]">
+          型
+        </span>
       </Link>
 
       {/* Floating pill nav - top center */}
@@ -54,7 +56,7 @@ export function Navbar() {
       <div className="hidden md:block fixed top-4 right-6 z-50">
         <UserAvatar />
       </div>
-    </>
+    </header>
   );
 }
 

@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { RotateCcw, Undo2 } from 'lucide-react';
 import { MediaCover } from '@/components/media/MediaCover';
 import { Button } from '@/components/ui/Button';
@@ -15,7 +15,15 @@ const START: MediaProgress = { season: 2, current: 5, total: 10 };
 /** El «+1 episodio» de Inicio, con las mismas reglas: al acabar la temporada pasa a la siguiente. */
 export function EpisodeDemo() {
   const [history, setHistory] = useState([START]);
+  const add = useRef<HTMLButtonElement>(null);
   const progress = history[history.length - 1];
+
+  function undo() {
+    setHistory(history.slice(0, -1));
+    // El botón desaparece con el último paso: sin esto, el teclado volvería al principio.
+    if (history.length === 2) add.current?.focus();
+  }
+
   const step = nextStep('SERIES', progress, SEASONS);
   const total = progress.total ?? 0;
   return (
@@ -24,7 +32,7 @@ export function EpisodeDemo() {
         src="https://image.tmdb.org/t/p/w1280/aJtG4txtmiRHwAAqENQHZvBs6kY.jpg"
         alt=""
         fill
-        sizes="(max-width: 1200px) 100vw, 1150px"
+        sizes="(max-width: 1440px) 100vw, 1392px"
         className="kata-landing-backdrop -z-20 object-cover object-top"
       />
       <div
@@ -50,7 +58,7 @@ export function EpisodeDemo() {
         </div>
         <div className="mt-6 flex flex-wrap gap-3">
           {step ? (
-            <Button size="lg" onClick={() => setHistory([...history, step])}>
+            <Button ref={add} size="lg" onClick={() => setHistory([...history, step])}>
               +1 episodio
             </Button>
           ) : (
@@ -60,7 +68,7 @@ export function EpisodeDemo() {
             </Button>
           )}
           {history.length > 1 && step && (
-            <Button size="lg" variant="secondary" onClick={() => setHistory(history.slice(0, -1))}>
+            <Button size="lg" variant="secondary" onClick={undo}>
               <Undo2 size={18} aria-hidden="true" />
               Deshacer
             </Button>

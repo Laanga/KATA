@@ -109,7 +109,7 @@ export default function VerifyEmailPage() {
   };
 
   return (
-    <div
+    <main
       ref={containerRef}
       className="min-h-screen relative overflow-hidden flex items-center justify-center p-4"
     >
@@ -243,6 +243,6 @@ export default function VerifyEmailPage() {
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

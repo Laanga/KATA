@@ -4,6 +4,7 @@ import type { MediaItem } from '@/types/media';
 import type { LibraryBackup } from '@/lib/utils/libraryTransfer';
 import type { Database, Json } from '@/types/supabase';
 import {
+  NO_FINISH_DATE,
   dbRowToMediaItem,
   mediaItemToDbInsert,
   mediaItemToDbUpdate,
@@ -178,7 +179,12 @@ class MediaDatabase {
   }
 
   async import(backup: LibraryBackup, replace = false): Promise<number> {
-    const payload = JSON.parse(JSON.stringify(backup)) as Json;
+    const items = backup.items.map((item) =>
+      item.status === 'COMPLETED' && !item.completedAt
+        ? { ...item, completedAt: NO_FINISH_DATE }
+        : item,
+    );
+    const payload = JSON.parse(JSON.stringify({ ...backup, items })) as Json;
     const { data, error } = await this.getClient().rpc('import_library', {
       payload,
       replace_existing: replace,

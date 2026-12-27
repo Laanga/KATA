@@ -88,7 +88,7 @@ export default function ChooseUsernamePage() {
   }
 
   return (
-    <div className="min-h-screen relative overflow-hidden flex items-center justify-center p-4">
+    <main className="min-h-screen relative overflow-hidden flex items-center justify-center p-4">
       {/* Background effects */}
       <div className="fixed inset-0 pointer-events-none">
         <div className="absolute top-0 left-1/4 w-96 h-96 bg-emerald-500/5 rounded-full blur-3xl animate-pulse" />
@@ -161,6 +161,6 @@ export default function ChooseUsernamePage() {
           Este nombre aparecerá en tu perfil y será visible para ti
         </p>
       </div>
-    </div>
+    </main>
   );
 }

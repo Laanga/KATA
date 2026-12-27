@@ -15,6 +15,7 @@ export default function DesignSystemPage() {
   const [color, setColor] = useState('#10B981');
   const [fileName, setFileName] = useState('Selecciona una copia JSON');
   const [open, setOpen] = useState(false);
+  const [card, setCard] = useState(0);
   const [category, setCategory] = useState('books');
   const [filter, setFilter] = useState('Todos');
   return (
@@ -177,6 +178,19 @@ export default function DesignSystemPage() {
             Tarjeta pulsable con foco compartido
           </span>
         </MediaButton>
+        <div role="group" aria-label="Elegir una tarjeta" className="flex max-w-xs gap-3">
+          {['Una', 'Otra'].map((label, index) => (
+            <MediaButton
+              key={label}
+              className="p-5"
+              aria-pressed={card === index}
+              onClick={() => setCard(index)}
+            >
+              {label}
+            </MediaButton>
+          ))}
+        </div>
+        <Panel tone="raised">Tarjeta sobre imágenes</Panel>
         <p className="kata-notice">Tus cambios se han guardado.</p>
         <p className="kata-notice kata-notice--warning">
           No pudimos consultar uno de los proveedores.

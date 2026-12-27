@@ -28,8 +28,8 @@ Debajo de la primera pantalla, cada sección enseña una función con una sola p
 - `TextInput`, `TextArea`, `NativeSelect`: campos nativos. Asociar siempre una etiqueta; para errores usar `aria-invalid` y `aria-describedby`.
 - `Chip`: filtro con `selected` y estado accesible `aria-pressed`.
 - `RadioChoice`: elección exclusiva nativa, con nombre compartido y navegación de teclado.
-- `Panel`: superficie normal, discreta (`subtle`) o de énfasis (`accent`).
-- `Modal`: diálogo compartido con cierre, foco y adaptación móvil. `kata-action-row` organiza las acciones, también en móvil.
+- `Panel`: superficie normal, discreta (`subtle`), de énfasis (`accent`) o casi opaca (`raised`), para tarjetas que van sobre imágenes.
+- `Modal`: diálogo compartido con cierre, foco y adaptación móvil. `kata-action-row` organiza las acciones, también en móvil. Los avisos (`ToastProvider`) se muestran dentro del diálogo abierto; no abrir diálogos con `showModal` fuera de este componente.
 
 ## Mantener la coherencia
 

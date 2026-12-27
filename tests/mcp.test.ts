@@ -97,17 +97,19 @@ const db = vi.hoisted(() => {
 });
 
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => db.client }));
-vi.mock('@/lib/api/catalog', () => ({
-  findGoogleBook: vi.fn(async (id: string) => ({
-    provider: 'google-books',
-    externalId: id,
-    type: 'BOOK',
-    title: 'Dune (edición de bolsillo)',
-    author: 'Frank Herbert',
+vi.mock('@/lib/api/details', () => ({
+  findInCatalog: vi.fn(async (type: string, provider: string, externalId: string) => ({
+    provider,
+    externalId,
+    type,
+    title: type === 'BOOK' ? 'Dune (edición de bolsillo)' : 'Parásitos',
+    author: type === 'BOOK' ? 'Frank Herbert' : undefined,
     year: 2001,
     genres: ['Ficción'],
     coverUrl: 'https://books.google.com/dune.jpg',
   })),
+}));
+vi.mock('@/lib/api/catalog', () => ({
   searchCatalog: vi.fn(async () => [
     {
       provider: 'tmdb',
@@ -258,6 +260,21 @@ it('completes a book edition that the title search does not return', async () =>
   expect(data).toMatchObject({ added: true, item: { author: 'Frank Herbert', year: 2001 } });
   expect(db.tables.media_items.at(-1)).toMatchObject({
     external_id: 'abc',
+    cover_url: 'https://books.google.com/dune.jpg',
+  });
+});
+
+it('completes any title by its id when the name given does not find it', async () => {
+  const { data } = await call('kata_add_item', {
+    type: 'MOVIE',
+    title: 'Gisaengchung',
+    status: 'WANT_TO_WATCH',
+    provider: 'tmdb',
+    external_id: '496243',
+  });
+  expect(data).toMatchObject({ added: true, item: { title: 'Parásitos' } });
+  expect(db.tables.media_items.at(-1)).toMatchObject({
+    external_id: '496243',
     cover_url: 'https://books.google.com/dune.jpg',
   });
 });

@@ -41,7 +41,7 @@ export function SearchFan() {
                 src={cover}
                 alt=""
                 fill
-                sizes="(max-width: 640px) 38vw, 250px"
+                sizes="(max-width: 768px) 46vw, 230px"
                 className="object-cover"
               />
             </div>

@@ -4,7 +4,7 @@ export function Panel({
   tone = 'default',
   className,
   ...props
-}: HTMLAttributes<HTMLDivElement> & { tone?: 'default' | 'subtle' | 'accent' }) {
+}: HTMLAttributes<HTMLDivElement> & { tone?: 'default' | 'subtle' | 'accent' | 'raised' }) {
   return (
     <div
       {...props}

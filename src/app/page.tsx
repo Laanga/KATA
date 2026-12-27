@@ -192,7 +192,7 @@ export default function LandingPage() {
                 alt="Ejemplo de resumen: 27 títulos terminados en 2026, con las portadas mejor valoradas"
                 width={1200}
                 height={675}
-                sizes="(max-width: 1024px) 100vw, 540px"
+                sizes="(max-width: 1024px) 100vw, 660px"
                 className="kata-media-surface mt-10 h-auto w-full"
               />
             </div>
