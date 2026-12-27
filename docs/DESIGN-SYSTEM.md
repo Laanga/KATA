@@ -26,6 +26,7 @@ Debajo de la primera pantalla, cada sección enseña una función con una sola p
 - `Button`: acción principal, secundaria, contorno, discreta, peligrosa o de advertencia. Usar una principal por grupo de acciones. El tipo predeterminado es `button`: los formularios deben declarar `type="submit"`. `isLoading` bloquea acciones y comunica el estado ocupado.
 - `ButtonLink`: navegación con aspecto de botón y semántica de enlace. `IconButton` exige una etiqueta accesible.
 - `TextInput`, `TextArea`, `NativeSelect`: campos nativos. Asociar siempre una etiqueta; para errores usar `aria-invalid` y `aria-describedby`.
+- `DatePicker`: calendario propio para elegir un día. Se despliega en su sitio, permite saltar de mes y de año, y se maneja entero con el teclado. No usar `type="date"`.
 - `Chip`: filtro con `selected` y estado accesible `aria-pressed`.
 - `RadioChoice`: elección exclusiva nativa, con nombre compartido y navegación de teclado.
 - `Panel`: superficie normal, discreta (`subtle`), de énfasis (`accent`) o casi opaca (`raised`), para tarjetas que van sobre imágenes.

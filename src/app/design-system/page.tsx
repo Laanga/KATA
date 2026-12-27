@@ -5,6 +5,7 @@ import { ArrowRight, Film, BookOpen, Plus } from 'lucide-react';
 import { Button, IconButton, ActionButton, MediaButton } from '@/components/ui/Button';
 import { TextInput, TextArea, NativeSelect } from '@/components/ui/Field';
 import { Chip, RadioChoice, ColorSwatch, Checkbox, FilePicker } from '@/components/ui/Choice';
+import { DatePicker } from '@/components/ui/DatePicker';
 import { Panel } from '@/components/ui/Panel';
 import { ProgressBar } from '@/components/ui/ProgressBar';
 import { StarRating } from '@/components/ui/StarRating';
@@ -15,6 +16,8 @@ export default function DesignSystemPage() {
   const [color, setColor] = useState('#10B981');
   const [fileName, setFileName] = useState('Selecciona una copia JSON');
   const [open, setOpen] = useState(false);
+  const [day, setDay] = useState('');
+  const [picking, setPicking] = useState(false);
   const [card, setCard] = useState(0);
   const [category, setCategory] = useState('books');
   const [filter, setFilter] = useState('Todos');
@@ -75,6 +78,18 @@ export default function DesignSystemPage() {
               Tus notas
             </label>
             <TextArea id="ds-notes" placeholder="Lo que quieras recordar" />
+          </div>
+          <div>
+            <p className="kata-label">Fecha</p>
+            <DatePicker
+              label="Fecha"
+              value={day}
+              onChange={setDay}
+              min="1900-01-01"
+              max="2026-12-31"
+              open={picking}
+              onOpenChange={setPicking}
+            />
           </div>
           <div>
             <label className="kata-label kata-label" htmlFor="ds-error">

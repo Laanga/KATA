@@ -17,7 +17,7 @@ const YEAR_ONLY_MARK = 1000;
 
 const pad = (value: number, length = 2) => String(value).padStart(length, '0');
 
-/** Día local en el formato de `<input type="date">`. */
+/** Día local como `AAAA-MM-DD`. */
 export const toDateInput = (date: Date) =>
   `${pad(date.getFullYear(), 4)}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
