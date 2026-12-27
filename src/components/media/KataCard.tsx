@@ -60,6 +60,7 @@ export function KataCard({ item }: KataCardProps) {
       <div
         onMouseMove={handleMouseMove}
         onMouseLeave={() => setShowActions(false)}
+        data-coverless={!item.coverUrl || undefined}
         className="kata-card kata-media-surface group relative aspect-[2/3] w-full overflow-hidden"
         style={{ transformStyle: 'preserve-3d' }}
       >
@@ -67,6 +68,7 @@ export function KataCard({ item }: KataCardProps) {
           <Image
             src={item.coverUrl}
             alt={item.title}
+            fallback="/placeholder-card.svg"
             fill
             className="object-cover"
             sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 20vw"

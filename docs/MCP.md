@@ -1,6 +1,8 @@
 # MCP oficial de Kata
 
-`/mcp` permite que cualquier persona conecte su biblioteca con Claude, ChatGPT u otro asistente compatible. Cada una entra con su cuenta y da permiso en una pantalla de Kata; no hay claves en la dirección. El [conector personal](CONECTOR-MCP.md) es independiente y se retirará cuando este se publique.
+`/mcp` permite que cualquier persona conecte su biblioteca con Claude, ChatGPT u otro asistente compatible. Cada una entra con su cuenta y da permiso en una pantalla de Kata; no hay claves en la dirección. El [conector personal](CONECTOR-MCP.md) es independiente y se retirará cuando su dueño haya reconectado su asistente con este.
+
+**Abierto a todas las cuentas desde el 27/12/2026.**
 
 `KATA_MCP` decide quién puede usarlo. Es una variable solo de servidor; en Vercel hay que volver a desplegar después de cambiarla.
 
@@ -34,10 +36,10 @@ Supabase no escribe el recurso en `aud`; lo que distingue estos tokens de una se
 
 1. Hacer una copia de seguridad y aplicar en Supabase `202612240001_external_apps.sql` y `202612240002_external_apps_avatars.sql`. **Hecho el 25/12/2026.**
 2. En Supabase, *Authentication → OAuth Server*: activarlo, permitir el registro dinámico de clientes y poner `/oauth/consent` como ruta de autorización. *Site URL* debe ser la dirección pública de Kata. **Hecho el 25/12/2026.**
-3. Definir `KATA_MCP=test` y `KATA_MCP_TESTERS` en Vercel y desplegar.
-4. Conectar dos cuentas distintas desde Claude y ChatGPT (web y móvil), y comprobar que ninguna ve datos de la otra y que desconectar funciona.
-5. Cambiar a `KATA_MCP=on`, quitar `KATA_MCP_TESTERS` y desplegar.
-6. Retirar el conector personal y sus variables, `KATA_MCP_SECRET` y `KATA_MCP_USER_ID`. `SUPABASE_SECRET_KEY` se queda: la usa la eliminación de cuentas.
+3. Definir `KATA_MCP=test` y `KATA_MCP_TESTERS` en Vercel y desplegar. **Hecho el 27/12/2026.**
+4. Conectar dos cuentas distintas y comprobar que ninguna ve datos de la otra y que desconectar funciona. **Hecho el 27/12/2026** con el cliente oficial de MCP y con Claude Code; falta repetirlo desde claude.ai y ChatGPT.
+5. Cambiar a `KATA_MCP=on` y desplegar. **Hecho el 27/12/2026.** `KATA_MCP_TESTERS` ya no tiene efecto y se puede borrar.
+6. Pendiente: reconectar ChatGPT con `/mcp` y después retirar el conector personal y sus variables, `KATA_MCP_SECRET` y `KATA_MCP_USER_ID`. `SUPABASE_SECRET_KEY` se queda: la usa la eliminación de cuentas.
 
 Para apagarlo, quitar `KATA_MCP` y desplegar. Con `KATA_MCP_TMDB=off`, los asistentes dejan de consultar el catálogo de películas y series sin afectar a la web ni al resto de herramientas.
 

@@ -1,7 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { searchCatalog } from '@/lib/api/catalog';
+import { findGoogleBook, searchCatalog } from '@/lib/api/catalog';
 import { VALID_STATUSES } from '@/lib/utils/constants';
 import { sameMedia } from '@/lib/utils/mediaIdentity';
 import {
@@ -208,7 +208,7 @@ export function createKataServer(ctx: KataContext) {
         'Kata es la biblioteca personal del usuario de películas, series, libros y videojuegos, con estado, nota de 0 a 5 y reseñas.',
         'Para recomendar, llama primero a kata_profile, no recomiendes títulos que ya estén en la biblioteca y usa kata_search_catalog para comprobar que existen.',
         'Estados: películas y series WANT_TO_WATCH/WATCHING; libros WANT_TO_READ/READING; juegos WANT_TO_PLAY/PLAYING; todos COMPLETED; DROPPED en todos menos películas.',
-        'Antes de añadir, busca el título con kata_search_catalog y pasa provider y external_id para guardar portada y géneros.',
+        'Antes de añadir, busca el título con kata_search_catalog y pasa provider y external_id para guardar portada y géneros. Entre ediciones del mismo libro, elige una con has_cover.',
       ].join(' '),
     },
   );
@@ -343,8 +343,10 @@ export function createKataServer(ctx: KataContext) {
     safe(async ({ type, query, limit }) => {
       if (!inCatalog(type)) return fail('El catálogo de películas y series no está disponible');
       const [results, items] = await Promise.all([searchCatalog(type, query), loadItems(ctx)]);
+      // Las ediciones sin portada van al final: guardadas se ven vacías en la biblioteca.
+      const ranked = [...results].sort((a, b) => Number(!a.coverUrl) - Number(!b.coverUrl));
       return ok(
-        results.slice(0, limit).map((r) => {
+        ranked.slice(0, limit).map((r) => {
           const owned = items.find((i) => sameMedia(i, r));
           return {
             provider: r.provider,
@@ -356,6 +358,7 @@ export function createKataServer(ctx: KataContext) {
             author: r.author,
             platform: r.platform,
             overview: r.overview?.slice(0, 300),
+            has_cover: !!r.coverUrl,
             in_library: owned
               ? { id: owned.id, status: owned.status, rating: owned.rating }
               : false,
@@ -403,6 +406,8 @@ export function createKataServer(ctx: KataContext) {
           : results.find(
               (r) => lower(r.title) === lower(args.title) && (!args.year || r.year === args.year),
             );
+        if (!match && args.external_id && args.provider === 'google-books')
+          match = await findGoogleBook(args.external_id);
       } catch {
         match = undefined;
       }

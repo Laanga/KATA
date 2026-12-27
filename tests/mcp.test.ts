@@ -98,6 +98,16 @@ const db = vi.hoisted(() => {
 
 vi.mock('@/lib/supabase/admin', () => ({ createAdminClient: () => db.client }));
 vi.mock('@/lib/api/catalog', () => ({
+  findGoogleBook: vi.fn(async (id: string) => ({
+    provider: 'google-books',
+    externalId: id,
+    type: 'BOOK',
+    title: 'Dune (edición de bolsillo)',
+    author: 'Frank Herbert',
+    year: 2001,
+    genres: ['Ficción'],
+    coverUrl: 'https://books.google.com/dune.jpg',
+  })),
   searchCatalog: vi.fn(async () => [
     {
       provider: 'tmdb',
@@ -235,6 +245,21 @@ it('adds titles with catalog data, rejects duplicates and invalid states', async
     (await call('kata_add_item', { type: 'MOVIE', title: 'X', status: 'COMPLETED', rating: 3.3 }))
       .isError,
   ).toBe(true);
+});
+
+it('completes a book edition that the title search does not return', async () => {
+  const { data } = await call('kata_add_item', {
+    type: 'BOOK',
+    title: 'Dune de bolsillo',
+    status: 'READING',
+    provider: 'google-books',
+    external_id: 'abc',
+  });
+  expect(data).toMatchObject({ added: true, item: { author: 'Frank Herbert', year: 2001 } });
+  expect(db.tables.media_items.at(-1)).toMatchObject({
+    external_id: 'abc',
+    cover_url: 'https://books.google.com/dune.jpg',
+  });
 });
 
 it('updates and organizes only owned titles', async () => {

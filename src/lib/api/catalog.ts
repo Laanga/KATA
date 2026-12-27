@@ -141,6 +141,19 @@ export async function searchBooks(query: string) {
   });
 }
 
+/** Un libro de Google Books por su identificador; el título solo no siempre encuentra la edición. */
+export async function findGoogleBook(id: string): Promise<MediaResult | undefined> {
+  const url = new URL(`https://www.googleapis.com/books/v1/volumes/${encodeURIComponent(id)}`);
+  if (process.env.GOOGLE_BOOKS_API_KEY)
+    url.searchParams.set('key', process.env.GOOGLE_BOOKS_API_KEY);
+  const response = await providerFetch(url, { next: { revalidate: 3600 } });
+  if (!response.ok) return undefined;
+  const { volumeInfo, ...book } = await response.json();
+  const genres = (volumeInfo?.categories ?? []).map((name: string) => name.split(' / ')[0]);
+  const item = { ...book, volumeInfo: { ...volumeInfo, genre_names: [...new Set(genres)] } };
+  return normalizeResponse({ items: [item] }, 'BOOK')[0];
+}
+
 /** Búsqueda normalizada en el catálogo del tipo indicado, para uso en servidor. */
 export async function searchCatalog(type: MediaType, query: string): Promise<MediaResult[]> {
   const q = query.trim().slice(0, 100);
