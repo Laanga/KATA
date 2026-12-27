@@ -3,6 +3,10 @@ import { getSessionUser } from './session';
 import type { Collection, CreateCollectionInput, UpdateCollectionInput } from '@/types/collections';
 import type { Database } from '@/types/supabase';
 
+/** La base no admite dos colecciones con el mismo nombre, sin distinguir mayúsculas. */
+const nameTaken = (error: { code?: string }) =>
+  error.code === '23505' ? new Error('Ya tienes una colección con ese nombre') : error;
+
 class CollectionsDatabase {
   private getClient() {
     return createClient();
@@ -109,10 +113,10 @@ class CollectionsDatabase {
       .select()
       .single()) as {
       data: Database['public']['Tables']['collections']['Row'] | null;
-      error: Error;
+      error: { code?: string } | null;
     };
 
-    if (error) throw error;
+    if (error) throw nameTaken(error);
     if (!data) throw new Error('Error creating collection');
 
     return {
@@ -148,10 +152,10 @@ class CollectionsDatabase {
       .select()
       .single()) as {
       data: Database['public']['Tables']['collections']['Row'] | null;
-      error: Error;
+      error: { code?: string } | null;
     };
 
-    if (error) throw error;
+    if (error) throw nameTaken(error);
     if (!data) throw new Error('Collection not found');
 
     return {
