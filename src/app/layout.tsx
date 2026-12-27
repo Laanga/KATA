@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import localFont from 'next/font/local';
 import './globals.css';
+import { SITE_URL } from '@/lib/utils/site';
 import { ToastProvider } from '@/components/ui/ToastProvider';
 import { SmoothScroll } from '@/components/SmoothScroll';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
@@ -64,7 +65,7 @@ const OG_IMAGE = {
 };
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://kata.app'),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: 'Kata · Tu biblioteca de libros, películas, series y juegos',
     template: '%s | Kata',

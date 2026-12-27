@@ -21,19 +21,19 @@ Antes de 001 se añadió el índice único de nombres de colección, se establec
 
 ## Qué cambia
 
-| Versión | Cambio |
-| --- | --- |
-| 000 | Esquema histórico: items, colecciones, relaciones y RLS. |
-| 001 | Identidad externa, finalización, preferencias de onboarding y RPC transaccionales. Todas las cuentas preexistentes se clasifican como `skipped`. |
-| 002 | Límite compartido de 120 solicitudes por minuto y usuario; protección del primer título asociado al onboarding. |
-| 003 | Integridad del par proveedor/ID y restricciones de títulos/estados para escrituras nuevas. Las restricciones `NOT VALID` evitan invalidar filas históricas desconocidas. |
-| 004 | Bucket de avatares y políticas de escritura/borrado limitadas al propietario. |
-| 005 | Revocación explícita de ejecución de las RPC al rol anónimo, además de PUBLIC. |
-| 006 | Importación preserva fechas de creación y actualización, además de finalización. |
+| Versión      | Cambio                                                                                                                                                                                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 000          | Esquema histórico: items, colecciones, relaciones y RLS.                                                                                                                                                                                                                        |
+| 001          | Identidad externa, finalización, preferencias de onboarding y RPC transaccionales. Todas las cuentas preexistentes se clasifican como `skipped`.                                                                                                                                |
+| 002          | Límite compartido de 120 solicitudes por minuto y usuario; protección del primer título asociado al onboarding.                                                                                                                                                                 |
+| 003          | Integridad del par proveedor/ID y restricciones de títulos/estados para escrituras nuevas. Las restricciones `NOT VALID` evitan invalidar filas históricas desconocidas.                                                                                                        |
+| 004          | Bucket de avatares y políticas de escritura/borrado limitadas al propietario.                                                                                                                                                                                                   |
+| 005          | Revocación explícita de ejecución de las RPC al rol anónimo, además de PUBLIC.                                                                                                                                                                                                  |
+| 006          | Importación preserva fechas de creación y actualización, además de finalización.                                                                                                                                                                                                |
 | 202612240000 | Rendimiento: `auth.uid()` se evalúa una vez por consulta en las políticas RLS, índices compuestos por usuario y fecha, y retirada de índices redundantes. No cambia quién accede a cada fila. **Pendiente de aplicar en producción**; el código actual funciona con y sin ella. |
-| 202612240001 | Límites para aplicaciones externas (MCP oficial): sin borrados, revocación inmediata y `mcp_access()`. Aplicada en producción el 25/12/2026. |
-| 202612240002 | Las aplicaciones externas no acceden a los avatares. Aplicada en producción el 25/12/2026. |
-| 202612270000 | La importación conserva el progreso de cada título (página, episodio u horas). Aplicada en producción el 27/12/2026. |
+| 202612240001 | Límites para aplicaciones externas (MCP oficial): sin borrados, revocación inmediata y `mcp_access()`. Aplicada en producción el 25/12/2026.                                                                                                                                    |
+| 202612240002 | Las aplicaciones externas no acceden a los avatares. Aplicada en producción el 25/12/2026.                                                                                                                                                                                      |
+| 202612270000 | La importación conserva el progreso de cada título (página, episodio u horas). Aplicada en producción el 27/12/2026.                                                                                                                                                            |
 
 Los títulos sin ID externo conservan su identidad heredada por título normalizado. No se asignan automáticamente IDs externos a datos históricos ambiguos. Obras distintas con el mismo título pueden coexistir cuando tienen diferentes IDs de proveedor.
 
@@ -44,6 +44,8 @@ Bucket `avatars`, público para lectura, máximo 2 MB, JPG/PNG/WebP/GIF. Rutas n
 Si el bucket ya existía, verifica su visibilidad pública y elimina **solo después de revisar** políticas antiguas demasiado amplias: las políticas de PostgreSQL se combinan con OR, por lo que una política permisiva antigua puede anular el aislamiento pretendido. Las migraciones no borran políticas personalizadas a ciegas.
 
 ## Auth y correo
+
+La dirección pública es `https://kata.laanga.xyz`, un subdominio gratuito de `laanga.xyz` (gestionado en Vercel). Tiene que coincidir en `NEXT_PUBLIC_SITE_URL` (Vercel) y en _Site URL_ (Supabase). `katalibrary.vercel.app` redirige sus páginas a la nueva, pero sigue atendiendo `/mcp`, `/api` y los enlaces de correo ya enviados: no la quites de Vercel ni de Redirect URLs.
 
 Configura Site URL y Redirect URLs para `/auth/callback` y recuperación de contraseña. Google requiere configurar su proveedor y credenciales en Supabase. La confirmación de email, SMTP y OAuth remotos deben probarse en staging con esa configuración; la instancia local utiliza el buzón de prueba, sin enviar correo a personas reales.
 

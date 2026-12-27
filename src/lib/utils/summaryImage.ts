@@ -1,6 +1,7 @@
 import type { MediaItem, MediaType } from '@/types/media';
 import { TYPE_LABELS } from './constants';
 import { formatScore } from './dashboard';
+import { SITE_HOST } from './site';
 import { monthNames, typeName, type YearSummary } from './yearSummary';
 
 /*
@@ -513,7 +514,7 @@ export function drawSummary(
 
   // Pie
   const footer = vertical ? 1808 : 828;
-  const address = line('katalibrary.vercel.app', margin, footer, {
+  const address = line(SITE_HOST, margin, footer, {
     size: vertical ? 30 : 24,
     weight: 600,
     color: COLOR.secondary,

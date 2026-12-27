@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 import { PENDING_CONNECTION_COOKIE, isAuthorizationId, mcpEnabled } from '@/lib/mcp/config';
+import { movedAddress } from '@/lib/utils/site';
 
 function validateEnvVars(): {
   supabaseUrl: string;
@@ -83,6 +84,13 @@ async function getSessionState(supabase: ReturnType<typeof createServerClient>) 
 }
 
 export async function proxy(request: NextRequest) {
+  const moved = movedAddress(
+    request.headers.get('host'),
+    request.nextUrl.pathname,
+    request.nextUrl.search,
+  );
+  if (moved) return NextResponse.redirect(moved);
+
   if (!envConfig.isValid) {
     console.warn('[Auth] Skipping auth due to missing env vars');
     return NextResponse.next();
