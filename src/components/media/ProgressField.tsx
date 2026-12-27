@@ -1,8 +1,11 @@
 'use client';
 import { useEffect, useId, useRef, useState } from 'react';
-import { NativeSelect, TextInput } from '@/components/ui/Field';
-import { useTitleDetails } from '@/hooks/useTitleDetails';
-import { cleanProgress, sameProgress } from '@/lib/utils/progress';
+import { Button } from '@/components/ui/Button';
+import { TextInput } from '@/components/ui/Field';
+import { Skeleton } from '@/components/ui/Skeleton';
+import { useTitleDetails, type TitleDetailsState } from '@/hooks/useTitleDetails';
+import { cleanProgress, sameProgress, type Seasons } from '@/lib/utils/progress';
+import { EpisodePicker } from './EpisodePicker';
 import type { DetailsQuery } from '@/types/details';
 import type { MediaProgress, MediaType } from '@/types/media';
 
@@ -23,17 +26,60 @@ const oneDecimal = (text: string) =>
     .replace(/[^\d,]/g, '')
     .match(/^\d{0,5}(,\d?)?/)![0];
 
-export function ProgressField({
-  media,
-  value,
-  onChange,
-}: {
+interface ProgressFieldProps {
   media: DetailsQuery;
   value: MediaProgress | null;
   onChange: (progress: MediaProgress | null) => void;
-}) {
+}
+
+export function ProgressField({ media, value, onChange }: ProgressFieldProps) {
+  const name = useId();
+  const state = useTitleDetails(media);
+  const [initial] = useState(value);
+  const [manual, setManual] = useState(false);
+  const { details, loading } = state;
+  const seasons = details?.seasons?.filter((s) => s.number > 0 && s.episodes > 0) ?? [];
+
+  if (media.type !== 'SERIES' || manual || (!loading && !fits(initial, seasons)))
+    return <NumberFields media={media} value={value} onChange={onChange} state={state} />;
+
+  return (
+    <fieldset>
+      <legend className="kata-label">¿Cuál es el último episodio que has visto?</legend>
+      {loading ? (
+        <div role="status" aria-label="Buscando los episodios" className="space-y-2">
+          <Skeleton className="h-9" />
+          <Skeleton className="h-48" />
+        </div>
+      ) : (
+        <EpisodePicker
+          name={name}
+          showId={details?.provider === 'tmdb' ? details.externalId : undefined}
+          seasons={seasons}
+          value={value}
+          onChange={onChange}
+        />
+      )}
+      <Button variant="ghost" size="sm" className="mt-1 -ml-3" onClick={() => setManual(true)}>
+        Escribirlo a mano
+      </Button>
+    </fieldset>
+  );
+}
+
+/** Lo guardado puede contar de otra forma que el catálogo: entonces se deja en números. */
+const fits = (progress: MediaProgress | null, seasons: Seasons) =>
+  seasons.length > 0 &&
+  (!progress ||
+    seasons.some((s) => s.number === progress.season && progress.current <= s.episodes));
+
+function NumberFields({
+  media,
+  value,
+  onChange,
+  state: { details, loading, error },
+}: ProgressFieldProps & { state: TitleDetailsState }) {
   const id = useId();
-  const { details, loading, error } = useTitleDetails(media);
   const { type } = media;
   const isSeries = type === 'SERIES';
   const labels = LABELS[type];
@@ -46,8 +92,6 @@ export function ProgressField({
   // Sin tocar (`null`) se propone lo guardado o lo que diga el catálogo.
   const [totalText, setTotalText] = useState<string | null>(null);
   const [seasonText, setSeasonText] = useState(value ? toText(value.season) : '1');
-  // Si ya está escribiendo la temporada, no se le cambia el campo por un desplegable.
-  const [typesSeason, setTypesSeason] = useState(false);
 
   const seasons = isSeries
     ? details?.seasons?.filter((s) => s.number > 0 && s.episodes > 0)
@@ -101,9 +145,6 @@ export function ProgressField({
           ? 'No se ha podido buscar el total. Escríbelo si lo sabes; es opcional.'
           : 'El total es opcional.';
 
-  const known = seasons?.map((s) => String(s.number)) ?? [];
-  const options = known.includes(seasonText) ? known : [seasonText, ...known];
-
   return (
     <fieldset>
       <legend className="kata-label">¿Por dónde vas?</legend>
@@ -113,28 +154,13 @@ export function ProgressField({
             <label htmlFor={`${id}-season`} className="kata-label">
               Temporada
             </label>
-            {seasons?.length && !typesSeason ? (
-              <NativeSelect
-                id={`${id}-season`}
-                value={seasonText}
-                onChange={(e) => changeSeason(e.target.value)}
-              >
-                {options.map((option) => (
-                  <option key={option} value={option}>
-                    {option || 'Sin indicar'}
-                  </option>
-                ))}
-              </NativeSelect>
-            ) : (
-              <TextInput
-                id={`${id}-season`}
-                inputMode="numeric"
-                autoComplete="off"
-                value={seasonText}
-                onFocus={() => setTypesSeason(true)}
-                onChange={(e) => changeSeason(onlyDigits(e.target.value).slice(0, 3))}
-              />
-            )}
+            <TextInput
+              id={`${id}-season`}
+              inputMode="numeric"
+              autoComplete="off"
+              value={seasonText}
+              onChange={(e) => changeSeason(onlyDigits(e.target.value).slice(0, 3))}
+            />
           </div>
         )}
         <div>

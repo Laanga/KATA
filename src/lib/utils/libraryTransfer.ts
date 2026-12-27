@@ -1,4 +1,3 @@
-import Papa from 'papaparse';
 import type { MediaItem, MediaType, MediaProvider, MediaStatus } from '@/types/media';
 import type { Collection } from '@/types/collections';
 import { parseProgress } from '@/types/supabase';
@@ -135,89 +134,14 @@ export function validateBackup(data: unknown): LibraryBackup {
   }
   return backup;
 }
-const columns = {
-  id: 'ID',
-  title: 'Título',
-  type: 'Tipo',
-  status: 'Estado',
-  rating: 'Valoración',
-  author: 'Autor',
-  platform: 'Plataforma',
-  releaseYear: 'Año',
-  genres: 'Géneros',
-  review: 'Reseña',
-  createdAt: 'Fecha Creación',
-  updatedAt: 'Fecha Actualización',
-  coverUrl: 'Portada',
-  provider: 'Proveedor',
-  externalId: 'ID Externo',
-  completedAt: 'Fecha Finalización',
-  progress: 'Progreso',
-} as const;
-export function exportCSV(items: MediaItem[]): string {
-  return Papa.unparse(
-    items.map((item) => ({
-      'Formato Kata': 'csv-v1',
-      ...Object.fromEntries(
-        Object.entries(columns).map(([key, header]) => {
-          const value = item[key as keyof MediaItem];
-          const cell =
-            key === 'genres'
-              ? JSON.stringify(value || [])
-              : key === 'progress' && value
-                ? JSON.stringify(value)
-                : (value ?? '');
-          return [
-            header,
-            typeof cell === 'string' && /^[=+\-@\t\r']/.test(cell) ? "'" + cell : cell,
-          ];
-        }),
-      ),
-    })),
-    { columns: ['Formato Kata', ...Object.values(columns)] },
-  );
-}
-function parseCell(value: unknown): unknown {
+export function parseBackup(content: string): LibraryBackup {
+  let data: unknown;
   try {
-    return JSON.parse(String(value));
+    data = JSON.parse(content);
   } catch {
-    return undefined;
+    throw new Error('Ese archivo no es una copia de Kata');
   }
-}
-export function parseImport(content: string, filename: string): LibraryBackup {
-  if (!filename.toLowerCase().endsWith('.csv')) return validateBackup(JSON.parse(content));
-  const parsed = Papa.parse<Record<string, string>>(content.replace(/^\uFEFF/, ''), {
-    header: true,
-    skipEmptyLines: 'greedy',
-  });
-  if (parsed.errors.length) throw new Error(`CSV inválido: ${parsed.errors[0].message}`);
-  if (!['Título', 'Tipo', 'Estado'].every((h) => parsed.meta.fields?.includes(h)))
-    throw new Error('Faltan columnas Título, Tipo o Estado');
-  return validateBackup(
-    parsed.data.map((row) =>
-      Object.fromEntries(
-        Object.entries(columns).map(([key, header]) => {
-          let value: unknown = row[header];
-          if (
-            row['Formato Kata'] === 'csv-v1' &&
-            typeof value === 'string' &&
-            /^'[=+\-@\t\r']/.test(value)
-          )
-            value = value.slice(1);
-          if (key === 'genres')
-            value = value?.toString().startsWith('[')
-              ? JSON.parse(String(value))
-              : value
-                ? String(value)
-                    .split(',')
-                    .map((g) => g.trim())
-                : [];
-          if (key === 'progress') value = parseCell(value);
-          return [key, value];
-        }),
-      ),
-    ),
-  );
+  return validateBackup(data);
 }
 export function createBackup(
   items: MediaItem[],

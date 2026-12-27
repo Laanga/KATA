@@ -17,6 +17,10 @@ import type { TitleDetails } from '@/types/details';
 import type { MediaItem, MediaProgress, MediaType } from '@/types/media';
 
 vi.mock('@/hooks/useTitleDetails', () => ({ useTitleDetails: vi.fn() }));
+vi.mock('@/hooks/useEpisodeNames', () => ({
+  useEpisodeNames: (id: string | undefined, season: number) =>
+    id && season === 2 ? ['El Norte no olvida', 'Las tierras de la noche'] : [],
+}));
 vi.mock('@/components/media/MediaCover', () => ({ MediaCover: () => null }));
 
 const seasons = [
@@ -131,7 +135,6 @@ function Field({ type, value = null }: { type: MediaType; value?: MediaProgress 
 }
 const type = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } });
-const TOTAL_EPISODES = 'Total de episodios de la temporada';
 
 describe('ProgressField', () => {
   beforeEach(() => {
@@ -193,31 +196,55 @@ describe('ProgressField', () => {
     expect(screen.getByLabelText('Horas jugadas')).toHaveValue('12,5');
     expect(onChange).toHaveBeenLastCalledWith({ current: 12.5, total: 40.3 });
   });
-  it('chooses among known seasons and takes the episodes of each one', () => {
+  it('shows the real seasons and episodes, and marks the last one seen with a tap', () => {
+    respond({ seasons, provider: 'tmdb', externalId: '1399' });
+    render(<Field type="SERIES" />);
+    expect(screen.getAllByRole('button', { name: /^Temporada \d/ })).toHaveLength(3);
+    expect(screen.getAllByRole('radio')).toHaveLength(8);
+    // Mirar otra temporada no apunta nada.
+    fireEvent.click(screen.getByRole('button', { name: 'Temporada 2' }));
+    expect(onChange).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('radio', { name: /Las tierras de la noche/ }));
+    expect(onChange).toHaveBeenLastCalledWith({ current: 2, total: 10, season: 2 });
+    expect(screen.getByRole('radio', { name: /El Norte no olvida.*visto/ })).not.toBeChecked();
+    expect(screen.getByRole('radio', { name: 'Episodio 3' })).not.toBeChecked();
+    expect(screen.getByRole('status')).toHaveTextContent('Llevas 10 de 24 episodios');
+    // Las anteriores quedan vistas enteras.
+    fireEvent.click(screen.getByRole('button', { name: 'Temporada 1' }));
+    expect(screen.getAllByRole('radio', { name: /visto/ })).toHaveLength(8);
+  });
+  it('opens where the person is and marks a whole season at once', () => {
     respond({ seasons });
     render(<Field type="SERIES" value={{ current: 5, total: 10, season: 2 }} />);
-    const season = screen.getByLabelText('Temporada');
-    expect(season.tagName).toBe('SELECT');
-    expect(season).toHaveValue('2');
-    type('Temporada', '3');
-    expect(screen.getByLabelText(TOTAL_EPISODES)).toHaveValue('6');
-    expect(onChange).toHaveBeenLastCalledWith({ current: 1, total: 6, season: 3 });
-    // Volver atrás recupera lo que había.
-    type('Temporada', '2');
-    expect(onChange).toHaveBeenLastCalledWith({ current: 5, total: 10, season: 2 });
+    expect(screen.getByRole('button', { name: 'Temporada 2' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(screen.getByRole('radio', { name: 'Episodio 5' })).toBeChecked();
+    fireEvent.click(screen.getByRole('button', { name: 'Temporada entera' }));
+    expect(onChange).toHaveBeenLastCalledWith({ current: 10, total: 10, season: 2 });
+    expect(screen.queryByRole('button', { name: 'Temporada entera' })).toBeNull();
   });
-  it('keeps the season as a number when unknown, even if the list arrives while typing', () => {
+  it('can be written by hand, also while the episodes are still loading', () => {
+    respond(null, { loading: true });
     const view = render(<Field type="SERIES" />);
-    const season = screen.getByLabelText('Temporada');
-    expect(season).toHaveValue('1');
-    fireEvent.focus(season);
+    fireEvent.click(screen.getByRole('button', { name: 'Escribirlo a mano' }));
     type('Temporada', '2');
     type('Episodio', '4');
     expect(onChange).toHaveBeenLastCalledWith({ current: 4, season: 2 });
     respond({ seasons });
     view.rerender(<Field type="SERIES" />);
-    expect(screen.getByLabelText('Temporada')).toBe(season);
+    expect(screen.getByLabelText('Episodio')).toHaveValue('4');
     expect(onChange).toHaveBeenLastCalledWith({ current: 4, total: 10, season: 2 });
+  });
+  it('stays in numbers without a list or when the saved count does not match it', () => {
+    const view = render(<Field type="SERIES" />);
+    expect(screen.getByLabelText('Episodio')).toBeInTheDocument();
+    view.unmount();
+    respond({ seasons });
+    render(<Field type="SERIES" value={{ current: 62, season: 1 }} />);
+    expect(screen.getByLabelText('Episodio')).toHaveValue('62');
+    expect(onChange).not.toHaveBeenCalled();
   });
 });
 

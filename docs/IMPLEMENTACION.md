@@ -7,7 +7,7 @@
 - [x] Importar/vaciar persiste mediante RPC transaccionales. Fusión por defecto, vista previa y confirmación explícita para reemplazar.
 - [x] Añadir, editar y borrar esperan la respuesta del servidor. Los errores conservan formularios y permiten reintentar; una carga fallida no se presenta como biblioteca vacía.
 - [x] Identidad externa por proveedor/ID, compatibilidad con registros anteriores y fecha propia de finalización.
-- [x] JSON con colecciones y relaciones; CSV con campos multilínea, comillas, cero, portadas y escape reversible de fórmulas. Restauración de fechas de creación, actualización y finalización.
+- [x] Copia en JSON con colecciones y relaciones (el CSV se retiró en diciembre de 2026). Restauración de fechas de creación, actualización y finalización.
 - [x] Sesión centralizada, limpieza al cambiar de cuenta y recuperación de cuentas que no eligieron nombre. Verificación permite introducir/revisar email sin sesión.
 - [x] Búsqueda compartida cancelable, respuestas normalizadas, errores y reintento por proveedor. Respaldo de Open Library cuando Google Books falla.
 - [x] Onboarding de tres pasos, opcional y persistente. Se retoma desde Ajustes; las cuentas antiguas, incluso vacías, quedan excluidas del arranque obligatorio.

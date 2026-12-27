@@ -98,3 +98,7 @@ export function isProgressEnd(
   const total = progress.total ?? seasons?.find((s) => s.number === season)?.episodes;
   return !!total && !!seasons?.length && current === total && !seasonAfter(season, seasons);
 }
+
+/** Episodios vistos en total, contando enteras las temporadas anteriores. */
+export const episodesSeen = ({ current, season }: MediaProgress, seasons: Seasons) =>
+  seasons.reduce((sum, s) => sum + (season && s.number < season ? s.episodes : 0), 0) + current;

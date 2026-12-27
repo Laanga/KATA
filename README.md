@@ -58,7 +58,7 @@ CI (`.github/workflows/ci.yml`) ejecuta en paralelo tipos, lint, pruebas, build 
 - Los usuarios nuevos pueden elegir categoría, guardar su primer título y abrir la biblioteca. «Ahora no» se recuerda; Ajustes permite retomar la bienvenida.
 - Las cuentas anteriores a la migración no reciben la bienvenida obligatoriamente, aunque su biblioteca esté vacía.
 - Importar permite fusionar conservando los datos existentes o reemplazar con confirmación. Se confirma el resultado después de guardarlo en la base de datos.
-- JSON es la copia completa: títulos, colecciones y relaciones. CSV conserva los campos de los títulos, con comillas, saltos de línea y protección de fórmulas.
+- JSON es la copia completa: títulos, colecciones y relaciones. Es el único formato para descargar y restaurar.
 - Las estadísticas de finalización usan una fecha propia. No se inventan fechas históricas para títulos que ya estaban completados antes de la migración.
 - La PWA conserva recursos estáticos y portadas. Autenticación, APIs y respuestas de Supabase requieren conexión; no hay edición privada offline.
 

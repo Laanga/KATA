@@ -16,7 +16,7 @@ import { EditItemModal } from '@/components/media/EditItemModal';
 import { DistributionPanel } from '@/components/dashboard/DistributionPanel';
 import type { MediaItem, MediaType } from '@/types/media';
 
-// Ajustes incluye importación/exportación (papaparse) y solo se usa al abrirlo.
+// Ajustes solo hace falta al abrirlo.
 const SettingsModal = dynamic(() =>
   import('@/components/SettingsModal').then((m) => m.SettingsModal),
 );

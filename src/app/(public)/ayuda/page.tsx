@@ -33,8 +33,8 @@ export default function HelpPage() {
       </InfoSection>
       <InfoSection title="Llevarte tus datos o traerlos">
         <p>
-          En Perfil → Ajustes puedes exportar tu biblioteca en JSON o CSV. El JSON es la copia
-          completa, con las colecciones, y se puede volver a importar en el mismo sitio.
+          En Perfil → Ajustes puedes descargar una copia de tu biblioteca, con tus notas y
+          colecciones, y restaurarla en el mismo sitio.
         </p>
       </InfoSection>
       <InfoSection title="No puedo entrar">
