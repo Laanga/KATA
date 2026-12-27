@@ -67,12 +67,14 @@ export async function searchGames(query: string) {
       body,
       next: { revalidate: 3600 },
     });
+  // `search` no entiende nombres a medias («zeld») y ordena sin contar la fama («mario»): sirve de
+  // apoyo. La otra mira también los nombres alternativos, que es donde están «GTA» o «Pokemon».
   const [strictResults, broadResults] = await Promise.all([
     igdb(
       `search "${sanitizedQuery}"; fields name, cover.url, first_release_date, summary, rating, genres.name; where cover != null; limit 10;`,
     ),
     igdb(
-      `fields name, cover.url, first_release_date, summary, rating, genres.name; where name ~ "*${sanitizedQuery}*" & cover != null; limit 20;`,
+      `fields name, cover.url, first_release_date, summary, rating, genres.name; where (name ~ *"${sanitizedQuery}"* | alternative_names.name ~ *"${sanitizedQuery}"*) & cover != null; sort total_rating_count desc; limit 20;`,
     ),
   ]);
 
@@ -86,13 +88,17 @@ export async function searchGames(query: string) {
   const broadData = await broadResults.json();
 
   const seenIds = new Set();
-  const mergedResults = [];
-  for (const game of [...(strictData || []), ...(broadData || [])]) {
+  const mergedResults: { id: number; name?: string }[] = [];
+  for (const game of [...(broadData || []), ...(strictData || [])]) {
     if (!seenIds.has(game.id)) {
       seenIds.add(game.id);
       mergedResults.push(game);
     }
   }
+  // El que se llama justo así no puede quedarse fuera del corte por ser poco conocido.
+  const wanted = sanitizedQuery.toLocaleLowerCase();
+  const exact = (game: { name?: string }) => Number(game.name?.toLocaleLowerCase() === wanted);
+  mergedResults.sort((a, b) => exact(b) - exact(a));
 
   return Response.json(mergedResults.slice(0, 20));
 }
@@ -151,12 +157,6 @@ export async function fetchGoogleVolume(id: string, revalidate = 3600) {
   const { volumeInfo, ...book } = await response.json();
   const genres = (volumeInfo?.categories ?? []).map((name: string) => name.split(' / ')[0]);
   return { ...book, volumeInfo: { ...volumeInfo, genre_names: [...new Set(genres)] } };
-}
-
-/** Un libro de Google Books por su identificador; el título solo no siempre encuentra la edición. */
-export async function findGoogleBook(id: string): Promise<MediaResult | undefined> {
-  const item = await fetchGoogleVolume(id);
-  return item && normalizeResponse({ items: [item] }, 'BOOK')[0];
 }
 
 /** Búsqueda normalizada en el catálogo del tipo indicado, para uso en servidor. */

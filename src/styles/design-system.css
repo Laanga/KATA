@@ -224,6 +224,10 @@
     background: var(--kata-surface-soft);
     box-shadow: none;
   }
+  .kata-panel--raised {
+    background: var(--kata-surface-raised);
+    box-shadow: var(--kata-shadow-raised);
+  }
   .kata-panel--accent {
     background: var(--kata-selected-bg);
     border-color: var(--kata-selected-border);

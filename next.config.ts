@@ -146,6 +146,8 @@ const configureNext = (phase: string) => {
     cacheStartUrl: false,
     dynamicStartUrl: false,
     cacheOnFrontEndNav: false,
+    // Recargar al recuperar la conexión borraría lo que se estuviera escribiendo.
+    reloadOnOnline: false,
     extendDefaultRuntimeCaching: false,
     workboxOptions: {
       skipWaiting: true,

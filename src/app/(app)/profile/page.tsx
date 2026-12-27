@@ -276,7 +276,11 @@ export default function ProfilePage() {
                 />
                 <DistributionPanel
                   title="Años de las obras"
-                  description={`Publicación o estreno, agrupados por década. ${summary.total - knownYears} títulos sin año conocido quedan fuera.`}
+                  description={`Publicación o estreno, agrupados por década.${
+                    summary.total > knownYears
+                      ? ` Sin año conocido: ${summary.total - knownYears}, que no se cuentan.`
+                      : ''
+                  }`}
                   total={knownYears}
                   rows={years.map((year) => ({ label: year.decade, count: year.count }))}
                 />

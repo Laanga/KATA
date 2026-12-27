@@ -40,7 +40,8 @@ export function validateBackup(data: unknown): LibraryBackup {
       if (!title) throw new Error('Falta el título');
       const type = raw.type as MediaType;
       if (!Object.hasOwn(VALID_STATUSES, type)) throw new Error('Tipo inválido');
-      if (!VALID_STATUSES[type].includes(raw.status as MediaStatus))
+      // La base admite películas abandonadas, aunque ya no se ofrezca: una copia propia debe volver.
+      if (!VALID_STATUSES[type].includes(raw.status as MediaStatus) && raw.status !== 'DROPPED')
         throw new Error('El estado no corresponde al tipo');
       const rating =
         raw.rating === null || raw.rating === undefined || raw.rating === ''

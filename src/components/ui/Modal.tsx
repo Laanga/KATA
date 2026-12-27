@@ -1,8 +1,9 @@
 'use client';
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { IconButton } from './Button';
+import { showToastsIn } from './toastHost';
 import { cn } from '@/lib/utils/cn';
 interface ModalProps {
   isOpen: boolean;
@@ -27,6 +28,10 @@ export function Modal({ isOpen, onClose, title, children, size = 'md' }: ModalPr
       document.body.style.overflow = overflow;
       previous?.focus();
     };
+  }, [isOpen]);
+  // Antes de pintar, para que un aviso no desaparezca un instante al cerrarse el diálogo
+  useLayoutEffect(() => {
+    if (isOpen && ref.current) return showToastsIn(ref.current);
   }, [isOpen]);
   if (!isOpen || typeof document === 'undefined') return null;
   const sizes = { sm: 'max-w-md', md: 'max-w-lg', lg: 'max-w-2xl', xl: 'max-w-4xl' };

@@ -63,7 +63,20 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   const [isPasswordEmailSent, setIsPasswordEmailSent] = useState(false);
   const [isGoogleUser, setIsGoogleUser] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const importPanelRef = useRef<HTMLDivElement>(null);
+  const clearPanelRef = useRef<HTMLDivElement>(null);
   const supabase = createClient();
+
+  // Los avisos de confirmación nacen por debajo del borde del diálogo: se llevan a la vista
+  useEffect(() => {
+    const panel = pendingImport
+      ? importPanelRef.current
+      : showClearConfirm
+        ? clearPanelRef.current
+        : null;
+    panel?.focus({ preventScroll: true });
+    panel?.scrollIntoView({ block: 'center' });
+  }, [pendingImport, showClearConfirm]);
 
   // Cargar datos del usuario
   useEffect(() => {
@@ -266,7 +279,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
           <div className="space-y-3 sm:space-y-4">
             {/* Avatar */}
             <div>
-              <label className="kata-label">Foto de perfil</label>
+              <p className="kata-label">Foto de perfil</p>
               <div className="flex items-center gap-3 sm:gap-4">
                 {/* Avatar preview */}
                 <div className="relative group flex-shrink-0">
@@ -338,9 +351,12 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
 
             {/* Username */}
             <div>
-              <label className="kata-label">Nombre de usuario</label>
+              <label htmlFor="settings-username" className="kata-label">
+                Nombre de usuario
+              </label>
               <div className="flex gap-2">
                 <TextInput
+                  id="settings-username"
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
@@ -395,8 +411,16 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
             </div>
 
             <div>
-              <label className="kata-label">Email</label>
-              <TextInput type="email" value={email} disabled className="w-full" />
+              <label htmlFor="settings-email" className="kata-label">
+                Email
+              </label>
+              <TextInput
+                id="settings-email"
+                type="email"
+                value={email}
+                disabled
+                className="w-full"
+              />
               <p className="mt-1 text-xs text-[var(--text-tertiary)]">
                 El email no se puede modificar
               </p>
@@ -405,7 +429,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
             {/* Cambiar contraseña - SOLO si NO es usuario de Google */}
             {!isGoogleUser && (
               <div>
-                <label className="kata-label">Contraseña</label>
+                <p className="kata-label">Contraseña</p>
                 {!isPasswordEmailSent ? (
                   !isChangingPassword ? (
                     <Button
@@ -528,7 +552,13 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
             </FilePicker>
 
             {pendingImport && (
-              <div className="kata-panel kata-panel--accent space-y-3" aria-live="polite">
+              <div
+                ref={importPanelRef}
+                tabIndex={-1}
+                role="group"
+                aria-label="Revisar la copia"
+                className="kata-panel kata-panel--accent space-y-3 outline-none"
+              >
                 <p className="font-medium">Revisar la copia</p>
                 <p className="text-sm text-[var(--text-secondary)]">
                   {pendingImport.items.length} elementos · {pendingImport.collections?.length || 0}{' '}
@@ -579,7 +609,13 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                 </div>
               </ActionButton>
             ) : (
-              <div className="kata-notice kata-notice--error">
+              <div
+                ref={clearPanelRef}
+                tabIndex={-1}
+                role="group"
+                aria-label="Vaciar biblioteca"
+                className="kata-notice kata-notice--error outline-none"
+              >
                 <p className="mb-2 text-xs text-red-400 sm:mb-3 sm:text-sm">
                   ¿Estás seguro? Esto eliminará permanentemente todos los {items.length} títulos.
                 </p>

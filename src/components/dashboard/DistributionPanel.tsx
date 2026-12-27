@@ -21,17 +21,18 @@ export function DistributionPanel({
       ) : (
         <dl className="space-y-5">
           {rows.map((row) => (
-            <div key={row.label}>
-              <div className="flex justify-between gap-4 text-sm mb-2">
-                <dt>{row.label}</dt>
-                <dd className="tabular-nums shrink-0">
-                  {row.count}
-                  <span className="text-[var(--text-tertiary)] ml-2">
-                    {Math.round((row.count / total) * 100)} %
-                  </span>
-                </dd>
-              </div>
-              <div aria-hidden="true" className="h-2 rounded-full bg-white/5 overflow-hidden">
+            <div key={row.label} className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-2 text-sm">
+              <dt>{row.label}</dt>
+              <dd className="tabular-nums shrink-0">
+                {row.count}
+                <span className="text-[var(--text-tertiary)] ml-2">
+                  {Math.round((row.count / total) * 100)} %
+                </span>
+              </dd>
+              <dd
+                aria-hidden="true"
+                className="col-span-2 h-2 rounded-full bg-white/5 overflow-hidden"
+              >
                 <div
                   className="h-full rounded-full"
                   style={{
@@ -39,7 +40,7 @@ export function DistributionPanel({
                     backgroundColor: row.color || 'var(--accent-primary)',
                   }}
                 />
-              </div>
+              </dd>
             </div>
           ))}
         </dl>

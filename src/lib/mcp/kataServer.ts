@@ -1,7 +1,8 @@
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { findGoogleBook, searchCatalog } from '@/lib/api/catalog';
+import { searchCatalog } from '@/lib/api/catalog';
+import { findInCatalog } from '@/lib/api/details';
 import { statusChoices } from '@/lib/utils/constants';
 import { sameMedia } from '@/lib/utils/mediaIdentity';
 import { cleanProgress, hasProgress } from '@/lib/utils/progress';
@@ -451,8 +452,9 @@ export function createKataServer(ctx: KataContext) {
           : results.find(
               (r) => lower(r.title) === lower(args.title) && (!args.year || r.year === args.year),
             );
-        if (!match && args.external_id && args.provider === 'google-books')
-          match = await findGoogleBook(args.external_id);
+        // El título del asistente no siempre lo encuentra: otro idioma, otra edición…
+        if (!match && args.external_id && args.provider && inCatalog(type))
+          match = await findInCatalog(type, args.provider, args.external_id);
       } catch {
         match = undefined;
       }

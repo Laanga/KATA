@@ -57,30 +57,9 @@ export async function GET(request: Request) {
       redirectUrl = '/home';
     }
 
-    const fullRedirectUrl = buildRedirectUrl(request, redirectUrl);
-
-    console.log(`[Auth] Redirecting to: ${fullRedirectUrl}`);
-
-    return NextResponse.redirect(fullRedirectUrl);
+    // En la misma dirección que la ha atendido: la sesión acaba de guardarse en sus cookies.
+    return NextResponse.redirect(new URL(redirectUrl, request.url));
   }
 
   return NextResponse.redirect(`${requestOrigin}/login?error=no_code`);
-}
-
-function buildRedirectUrl(request: Request, path: string): string {
-  const isDevelopment = process.env.NODE_ENV === 'development';
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
-
-  if (isDevelopment) {
-    const origin = new URL(request.url).origin;
-    return `${origin}${path}`;
-  }
-
-  if (siteUrl) {
-    const baseUrl = siteUrl.endsWith('/') ? siteUrl.slice(0, -1) : siteUrl;
-    const cleanPath = path.startsWith('/') ? path : `/${path}`;
-    return `${baseUrl}${cleanPath}`;
-  }
-
-  return `${new URL(request.url).origin}${path}`;
 }

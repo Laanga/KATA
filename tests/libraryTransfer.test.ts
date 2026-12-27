@@ -86,3 +86,9 @@ it('imports the title without progress when that field is not valid', () => {
     validateBackup([{ ...item, progress: { current: 5, total: 0 } }]).items[0].progress,
   ).toEqual({ current: 5 });
 });
+
+it('restores films marked as dropped by older versions', () => {
+  expect(validateBackup([{ ...item, type: 'MOVIE', status: 'DROPPED' }]).items[0].status).toBe(
+    'DROPPED',
+  );
+});

@@ -27,6 +27,14 @@ export function parseProgress(value: unknown): MediaProgress | undefined {
   return { current, ...(total ? { total } : {}), ...(season ? { season } : {}) };
 }
 
+/**
+ * Terminado sin fecha («No me acuerdo») en una copia. Al importar, la base pone la de hoy si no
+ * llega ninguna, y contaría como terminado este año; esta marca se lee siempre como «sin fecha».
+ */
+export const NO_FINISH_DATE = '1900-01-01T00:00:00.000Z';
+const finishDate = (value: string | null) =>
+  value && Date.parse(value) !== Date.parse(NO_FINISH_DATE) ? value : undefined;
+
 // Helper function to convert database row to MediaItem
 export const dbRowToMediaItem = (
   row: Database['public']['Tables']['media_items']['Row'],
@@ -45,7 +53,7 @@ export const dbRowToMediaItem = (
     rating: row.rating,
     provider: (row.provider as MediaProvider | null) || undefined,
     externalId: row.external_id || undefined,
-    completedAt: row.completed_at || undefined,
+    completedAt: finishDate(row.completed_at),
     status: row.status as MediaStatus,
     author: metadata.author,
     platform: metadata.platform,

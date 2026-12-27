@@ -719,6 +719,22 @@ async function byId(query: DetailsQuery): Promise<TitleDetails | null> {
   }
 }
 
+/**
+ * Lo mismo que daría la búsqueda, a partir del identificador. Se valida aquí porque llega de un
+ * asistente; `undefined` si no es de ese catálogo o ya no existe.
+ */
+export async function findInCatalog(
+  type: MediaType,
+  provider: MediaProvider,
+  id: string,
+): Promise<MediaResult | undefined> {
+  const query = parseDetailsQuery(new URLSearchParams({ type, title: id, provider, id }));
+  const details = query && (await byId(query));
+  if (!details) return undefined;
+  const { title, coverUrl, author, releaseYear: year, genres } = details;
+  return { type, provider, externalId: id, title, coverUrl, author, year, genres };
+}
+
 /** Ficha de un título ya validado con `parseDetailsQuery`; `null` si ningún catálogo lo tiene. */
 export async function fetchDetails(query: DetailsQuery): Promise<TitleDetails | null> {
   const known = await byId(query);
