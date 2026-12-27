@@ -15,6 +15,7 @@ export const dynamic = 'force-dynamic';
 export default function ChooseUsernamePage() {
   const router = useRouter();
   const [username, setUsername] = useState('');
+  const [isInvalid, setIsInvalid] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [isChecking, setIsChecking] = useState(true);
   const supabase = createClient();
@@ -48,9 +49,7 @@ export default function ChooseUsernamePage() {
 
     // Validar username
     if (!isValidUsername(username)) {
-      toast.error(
-        'El nombre de usuario debe tener entre 3 y 30 caracteres y solo puede contener letras, números, guiones y guiones bajos',
-      );
+      setIsInvalid(true);
       return;
     }
 
@@ -108,33 +107,49 @@ export default function ChooseUsernamePage() {
           </div>
 
           {/* Title */}
-          <h1 className="kata-title-page text-center mb-2">Elige tu Nombre de Usuario</h1>
+          <h1 className="kata-title-page text-center mb-2">Elige tu nombre de usuario</h1>
 
           <p className="text-center text-[var(--text-secondary)] mb-6">
-            Para completar tu registro, elige un nombre de usuario único para tu cuenta.
+            Es lo último. Después entras en tu biblioteca.
           </p>
 
           {/* Form */}
-          <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Los errores los explica Kata, no el navegador en su idioma */}
+          <form onSubmit={handleSubmit} noValidate className="space-y-4">
             <div>
               <label htmlFor="username" className="kata-label">
-                Nombre de Usuario
+                Nombre de usuario
               </label>
               <TextInput
                 id="username"
                 type="text"
                 value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                placeholder="ej: langa123"
+                onChange={(e) => {
+                  setUsername(e.target.value);
+                  setIsInvalid(false);
+                }}
+                aria-invalid={isInvalid || undefined}
+                aria-describedby="username-help"
+                // No es un acceso: sin esto, los gestores de contraseñas tapan el campo al abrirse
+                autoComplete="off"
+                data-bwignore="true"
+                data-1p-ignore="true"
+                data-lpignore="true"
                 className="w-full"
-                required
-                minLength={3}
                 maxLength={30}
-                pattern="^[a-zA-Z0-9_-]+$"
                 autoFocus
               />
-              <p className="mt-2 text-xs text-[var(--text-tertiary)]">
-                3-30 caracteres. Solo letras, números, guiones y guiones bajos.
+              <p
+                id="username-help"
+                role={isInvalid ? 'alert' : undefined}
+                className={
+                  isInvalid
+                    ? 'mt-2 text-sm text-red-300'
+                    : 'mt-2 text-xs text-[var(--text-tertiary)]'
+                }
+              >
+                {isInvalid && 'Ese nombre no vale. '}
+                Entre 3 y 30 caracteres: letras sin tilde, números, guiones y guiones bajos.
               </p>
             </div>
 
@@ -158,7 +173,7 @@ export default function ChooseUsernamePage() {
 
         {/* Footer */}
         <p className="text-center text-xs text-[var(--text-tertiary)] mt-6">
-          Este nombre aparecerá en tu perfil y será visible para ti
+          Solo lo ves tú, en tu perfil.
         </p>
       </div>
     </main>
