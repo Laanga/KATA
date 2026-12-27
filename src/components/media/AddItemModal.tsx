@@ -4,13 +4,12 @@ import { TextArea } from '@/components/ui/Field';
 import { useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
-import { Select } from '@/components/ui/Select';
 import { RatingInput } from './RatingInput';
+import { StatusPicker } from './StatusPicker';
 import { MediaType, MediaStatus, MediaItem, MediaProvider } from '@/types/media';
-import { VALID_STATUSES, STATUS_LABELS, TYPE_LABELS } from '@/lib/utils/constants';
+import { VALID_STATUSES, TYPE_LABELS } from '@/lib/utils/constants';
 import { useMediaStore } from '@/lib/store';
 import toast from 'react-hot-toast';
-import { Lock } from 'lucide-react';
 import { MediaCover as Image } from './MediaCover';
 import { sameMedia } from '@/lib/utils/mediaIdentity';
 import { isValidTitle, isValidRating, isValidReview } from '@/lib/utils/validation';
@@ -62,10 +61,8 @@ export function AddItemModal({
     review: '',
   });
 
-  const statusOptions = VALID_STATUSES[formData.type].map((status) => ({
-    value: status,
-    label: STATUS_LABELS[status],
-  }));
+  // Lo pendiente aún no se puede valorar: esos campos quedan recogidos.
+  const isPending = formData.status === VALID_STATUSES[formData.type][0];
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -166,7 +163,7 @@ export function AddItemModal({
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Item Preview - Read Only */}
         <div className="kata-panel kata-panel--subtle p-4 sm:p-6">
-          <div className={`flex items-start gap-3 sm:gap-4 ${gentle ? '' : 'mb-4'}`}>
+          <div className="flex items-start gap-3 sm:gap-4">
             <div className="relative h-28 w-20 sm:h-32 sm:w-24 flex-shrink-0 rounded-lg overflow-hidden bg-white/5 border border-white/10">
               {formData.coverUrl ? (
                 <Image
@@ -178,7 +175,7 @@ export function AddItemModal({
                 />
               ) : (
                 <div className="flex h-full items-center justify-center text-[var(--text-tertiary)] text-xs">
-                  Sin Portada
+                  Sin portada
                 </div>
               )}
             </div>
@@ -222,33 +219,17 @@ export function AddItemModal({
               )}
             </div>
           </div>
-
-          {!gentle && (
-            <div className="flex items-center gap-2 text-xs text-[var(--text-tertiary)] pt-3 border-t border-white/5">
-              <Lock size={12} />
-              <span>Sobre este título</span>
-            </div>
-          )}
         </div>
 
         {/* Editable Fields */}
         <div className="space-y-6">
-          {!gentle && (
-            <div className="border-b border-white/10 pb-2">
-              <h4 className="text-sm font-semibold text-[var(--text-secondary)] uppercase tracking-wide">
-                Tu Información
-              </h4>
-            </div>
-          )}
-
           {/* Status */}
           <div>
-            <label className="kata-label">{gentle ? '¿Por dónde vas?' : 'Estado *'}</label>
-            <Select
-              aria-label="Estado"
+            <p className="kata-label">¿Por dónde vas?</p>
+            <StatusPicker
+              type={formData.type}
               value={formData.status}
-              onChange={(value) => setFormData({ ...formData, status: value as MediaStatus })}
-              options={statusOptions}
+              onChange={(status) => setFormData({ ...formData, status })}
             />
           </div>
 
@@ -257,8 +238,12 @@ export function AddItemModal({
               Con guardarlo es suficiente. Puedes puntuarlo y añadir notas más adelante.
             </p>
           )}
-          <details open={gentle ? undefined : true} className="space-y-5">
-            <summary className={gentle ? 'cursor-pointer text-sm text-emerald-300' : 'hidden'}>
+          <details
+            key={isPending ? 'pending' : 'started'}
+            open={!gentle && !isPending ? true : undefined}
+            className="space-y-5"
+          >
+            <summary className="cursor-pointer text-sm text-emerald-300">
               Añadir valoración o nota{' '}
               <span className="text-[var(--text-secondary)]">(opcional)</span>
             </summary>
@@ -269,12 +254,11 @@ export function AddItemModal({
                 value={formData.rating}
                 onChange={(value) => setFormData({ ...formData, rating: value })}
               />
-              <p className="mt-1 text-xs text-[var(--text-tertiary)]">Opcional - Valora de 0 a 5</p>
             </div>
 
             {/* Review */}
             <div>
-              <label className="kata-label">Reseña / Notas</label>
+              <label className="kata-label">Notas personales</label>
               <TextArea
                 aria-label="Reseña / Notas"
                 value={formData.review}
@@ -282,11 +266,8 @@ export function AddItemModal({
                 className="w-full"
                 rows={4}
                 maxLength={500}
-                placeholder="¿Qué te pareció? (opcional)"
+                placeholder="¿Qué te pareció?"
               />
-              <p className="mt-1 text-xs text-[var(--text-tertiary)]">
-                Opcional - Tus pensamientos y notas personales
-              </p>
             </div>
           </details>
         </div>
@@ -301,7 +282,7 @@ export function AddItemModal({
               ? 'Continuar con el título guardado'
               : gentle
                 ? 'Guardar en mi biblioteca'
-                : 'Añadir a Biblioteca'}
+                : 'Añadir a mi biblioteca'}
           </Button>
         </div>
       </form>

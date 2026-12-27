@@ -61,12 +61,16 @@ export function HorizontalScroll({ children, showArrows = true }: HorizontalScro
         {children}
       </div>
 
-      {/* Gradientes laterales */}
-      <div className="absolute left-0 top-0 bottom-4 w-3 sm:w-8 bg-gradient-to-r from-[var(--bg-primary)] to-transparent pointer-events-none" />
-      <div className="absolute right-0 top-0 bottom-4 w-3 sm:w-8 bg-gradient-to-l from-[var(--bg-primary)] to-transparent pointer-events-none" />
+      {/* Solo donde hay más contenido: si no, taparían el primer o el último título. */}
+      {canScrollLeft && (
+        <div className="absolute left-0 top-0 bottom-4 w-3 sm:w-8 bg-gradient-to-r from-[var(--bg-primary)] to-transparent pointer-events-none" />
+      )}
+      {canScrollRight && (
+        <div className="absolute right-0 top-0 bottom-4 w-3 sm:w-8 bg-gradient-to-l from-[var(--bg-primary)] to-transparent pointer-events-none" />
+      )}
 
       {/* Flechas de navegación */}
-      {showArrows && (
+      {showArrows && (canScrollLeft || canScrollRight) && (
         <>
           <IconButton
             variant="secondary"

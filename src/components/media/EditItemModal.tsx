@@ -5,13 +5,14 @@ import { TextArea } from '@/components/ui/Field';
 import { useState } from 'react';
 import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
-import { Select } from '@/components/ui/Select';
+import { ConfirmDialog } from '@/components/ui/ConfirmDialog';
+import { StatusPicker } from './StatusPicker';
 import { RatingInput } from './RatingInput';
-import { MediaItem, MediaStatus } from '@/types/media';
-import { VALID_STATUSES, STATUS_LABELS, TYPE_LABELS } from '@/lib/utils/constants';
+import { MediaItem } from '@/types/media';
+import { TYPE_LABELS } from '@/lib/utils/constants';
 import { useMediaStore } from '@/lib/store';
 import toast from 'react-hot-toast';
-import { FolderPlus, Check } from 'lucide-react';
+import { FolderPlus, Check, Trash2 } from 'lucide-react';
 import { MediaCover as Image } from './MediaCover';
 
 interface EditItemModalProps {
@@ -22,7 +23,9 @@ interface EditItemModalProps {
 
 export function EditItemModal({ item, isOpen, onClose }: EditItemModalProps) {
   const [isSaving, setIsSaving] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const updateItem = useMediaStore((state) => state.updateItem);
+  const deleteItem = useMediaStore((state) => state.deleteItem);
   const collections = useMediaStore((state) => state.collections);
   const collectionItemIds = useMediaStore((state) => state.collectionItemIds);
   const addItemToCollection = useMediaStore((state) => state.addItemToCollection);
@@ -35,11 +38,6 @@ export function EditItemModal({ item, isOpen, onClose }: EditItemModalProps) {
   });
 
   const [isUpdatingCollections, setIsUpdatingCollections] = useState(false);
-
-  const statusOptions = VALID_STATUSES[item.type].map((status) => ({
-    value: status,
-    label: STATUS_LABELS[status],
-  }));
 
   const isInCollection = (collectionId: string) => {
     return !!collectionItemIds[collectionId]?.includes(item.id);
@@ -80,6 +78,30 @@ export function EditItemModal({ item, isOpen, onClose }: EditItemModalProps) {
       setIsSaving(false);
     }
   };
+
+  const handleDelete = async () => {
+    try {
+      await deleteItem(item.id);
+      toast.success(`"${item.title}" eliminado de tu biblioteca`);
+      onClose();
+    } catch (error) {
+      toast.error('No se pudo eliminar. Inténtalo de nuevo.');
+      throw error;
+    }
+  };
+
+  // Un solo diálogo a la vez: al cancelar se vuelve a la edición sin perder los cambios.
+  if (isDeleting)
+    return (
+      <ConfirmDialog
+        isOpen={isOpen}
+        onClose={() => setIsDeleting(false)}
+        onConfirm={handleDelete}
+        title="Eliminar título"
+        message={`¿Eliminar "${item.title}" de tu biblioteca? Esta acción no se puede deshacer.`}
+        confirmText="Eliminar"
+      />
+    );
 
   return (
     <Modal
@@ -142,12 +164,11 @@ export function EditItemModal({ item, isOpen, onClose }: EditItemModalProps) {
         <div className="space-y-5">
           {/* Status */}
           <div>
-            <label className="kata-label">Estado</label>
-            <Select
-              aria-label="Estado"
+            <p className="kata-label">Estado</p>
+            <StatusPicker
+              type={item.type}
               value={formData.status}
-              onChange={(value) => setFormData({ ...formData, status: value as MediaStatus })}
-              options={statusOptions}
+              onChange={(status) => setFormData({ ...formData, status })}
             />
           </div>
 
@@ -218,6 +239,15 @@ export function EditItemModal({ item, isOpen, onClose }: EditItemModalProps) {
 
         {/* Actions */}
         <div className="kata-action-row">
+          <Button
+            variant="ghost"
+            className="sm:mr-auto"
+            onClick={() => setIsDeleting(true)}
+            disabled={isSaving || isUpdatingCollections}
+          >
+            <Trash2 size={16} aria-hidden="true" />
+            Eliminar
+          </Button>
           <Button
             type="button"
             variant="ghost"

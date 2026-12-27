@@ -94,18 +94,18 @@ export default function DiscoverPage() {
           { value: 'quarter', label: 'Últimos 3 años' },
         ]
       : [
-          { value: 'week', label: '7 días' },
-          { value: 'month', label: '30 días' },
-          { value: 'quarter', label: '90 días' },
+          { value: 'week', label: 'Próximos 7 días' },
+          { value: 'month', label: 'Próximos 30 días' },
+          { value: 'quarter', label: 'Próximos 90 días' },
         ];
   return (
     <main className="container mx-auto max-w-7xl px-4 sm:px-6 pt-10 md:pt-28 pb-nav-safe min-h-screen">
       <header className="mb-6 sm:mb-8">
         <h1 className="kata-title-page">Descubrir</h1>
-        <p className="kata-copy mt-2">Lo que está por llegar y lo que encaja contigo.</p>
+        <p className="kata-copy mt-2">Lo que encaja contigo y lo que está por llegar.</p>
       </header>
       <div
-        className="flex flex-wrap gap-1 sm:gap-2 mb-3"
+        className="flex flex-wrap gap-1 sm:gap-2 mb-8"
         role="group"
         aria-label="Tipo de contenido"
       >
@@ -123,54 +123,7 @@ export default function DiscoverPage() {
           </Chip>
         ))}
       </div>
-      <div className="flex flex-wrap gap-1 sm:gap-2 items-center mb-8">
-        {periods.map((p) => (
-          <Chip key={p.value} selected={period === p.value} onClick={() => setPeriod(p.value)}>
-            {p.label}
-          </Chip>
-        ))}
-        <Select
-          aria-label="Género"
-          value={genre}
-          onChange={setGenre}
-          options={[
-            { value: 'ALL', label: 'Todos los géneros' },
-            ...upcoming.genres.map((g) => ({ value: String(g.id), label: g.name })),
-          ]}
-          className="w-auto"
-        />
-      </div>
       <section className="mb-12">
-        <h2 className="kata-title-section mb-5">
-          {type === 'BOOK' ? 'Lecturas recientes' : 'Próximos lanzamientos'}
-        </h2>
-        {upcoming.loading ? (
-          <CardRowSkeleton label="Cargando novedades" />
-        ) : upcoming.error ? (
-          <div role="status" className="kata-notice kata-notice--warning">
-            <p>{upcoming.error}</p>
-            <Button variant="ghost" size="sm" onClick={upcoming.retry}>
-              Reintentar
-            </Button>
-          </div>
-        ) : upcoming.items.length ? (
-          <HorizontalScroll>
-            {upcoming.items.map((item) => (
-              <DiscoverCard
-                key={`${item.provider}-${item.externalId}`}
-                item={item}
-                onAdd={() => add(item)}
-                isInLibrary={inLibrary(item)}
-              />
-            ))}
-          </HorizontalScroll>
-        ) : (
-          <p className="text-[var(--text-secondary)]">
-            No hay novedades para estos filtros. Prueba otro período o género.
-          </p>
-        )}
-      </section>
-      <section className="pb-10">
         <h2 className="kata-title-section flex items-center gap-3 mb-3">
           <Sparkles size={22} className="text-emerald-300" />
           {favoriteGenres.length ? 'Para ti' : 'Para empezar'}
@@ -201,6 +154,50 @@ export default function DiscoverPage() {
               />
             ))}
           </HorizontalScroll>
+        )}
+      </section>
+      <section className="pb-10">
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="kata-title-section">
+            {type === 'BOOK' ? 'Lecturas recientes' : 'Próximos lanzamientos'}
+          </h2>
+          <div className="flex w-full gap-2 sm:w-auto [&>div]:min-w-0 [&>div]:flex-1">
+            <Select aria-label="Período" value={period} onChange={setPeriod} options={periods} />
+            <Select
+              aria-label="Género"
+              value={genre}
+              onChange={setGenre}
+              options={[
+                { value: 'ALL', label: 'Todos los géneros' },
+                ...upcoming.genres.map((g) => ({ value: String(g.id), label: g.name })),
+              ]}
+            />
+          </div>
+        </div>
+        {upcoming.loading ? (
+          <CardRowSkeleton label="Cargando novedades" />
+        ) : upcoming.error ? (
+          <div role="status" className="kata-notice kata-notice--warning">
+            <p>{upcoming.error}</p>
+            <Button variant="ghost" size="sm" onClick={upcoming.retry}>
+              Reintentar
+            </Button>
+          </div>
+        ) : upcoming.items.length ? (
+          <HorizontalScroll>
+            {upcoming.items.map((item) => (
+              <DiscoverCard
+                key={`${item.provider}-${item.externalId}`}
+                item={item}
+                onAdd={() => add(item)}
+                isInLibrary={inLibrary(item)}
+              />
+            ))}
+          </HorizontalScroll>
+        ) : (
+          <p className="text-[var(--text-secondary)]">
+            No hay novedades para estos filtros. Prueba otro período o género.
+          </p>
         )}
       </section>
     </main>

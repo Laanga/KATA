@@ -67,31 +67,6 @@ export function MediaGridSkeleton({ count = 6 }: { count?: number }) {
 }
 
 // Dashboard Metrics Skeleton
-export function DashboardMetricsSkeleton() {
-  return (
-    <div className="hidden sm:grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
-      {Array.from({ length: 4 }).map((_, i) => (
-        <div
-          key={i}
-          className="liquid-glass-soft border border-white/10 rounded-[var(--kata-radius-card)] p-3 sm:p-4 md:p-5 relative overflow-hidden"
-        >
-          <div className="absolute inset-0 opacity-10">
-            <Skeleton variant="kanji" className="h-full w-full" />
-          </div>
-          <div className="relative z-10">
-            <div className="flex items-center gap-2 sm:gap-3 mb-1.5 sm:mb-2">
-              <Skeleton className="h-8 w-8 sm:h-10 sm:w-10 rounded-lg" variant="rectangular" />
-              <Skeleton className="h-3 sm:h-4 w-20 sm:w-24" variant="text" />
-            </div>
-            <Skeleton className="h-6 sm:h-8 w-12 sm:w-16 mb-1" variant="text" />
-          </div>
-        </div>
-      ))}
-    </div>
-  );
-}
-
-// Chart Skeleton (for donut charts)
 export function ChartSkeleton() {
   return (
     <div className="liquid-glass border border-[var(--kata-border)] rounded-[var(--kata-radius-card)] p-4 sm:p-6 relative overflow-hidden">
@@ -196,12 +171,17 @@ export function DashboardSkeleton() {
       aria-label="Cargando Inicio"
       className="max-w-6xl mx-auto px-4 sm:px-6 pt-10 md:pt-24 pb-nav-safe"
     >
-      <Skeleton className="h-10 w-2/3 mb-4" />
-      <Skeleton className="h-5 w-1/2 mb-8" />
-      <Skeleton className="h-32 w-full mb-8" />
-      <div className="grid lg:grid-cols-[1.5fr_1fr] gap-6">
-        <Skeleton className="h-80 w-full" />
-        <Skeleton className="h-80 w-full" />
+      <Skeleton className="h-12 w-2/3 sm:w-1/3 mb-5" />
+      <Skeleton className="h-12 w-full sm:w-96 mb-8" />
+      <Skeleton className="h-8 w-52 mb-4" />
+      <div className="flex gap-4 overflow-hidden mb-8">
+        {Array.from({ length: 5 }, (_, i) => (
+          <Skeleton key={i} className="aspect-[2/3] w-36 shrink-0 sm:w-48" />
+        ))}
+      </div>
+      <div className="grid lg:grid-cols-2 gap-6">
+        <Skeleton className="h-44 w-full" />
+        <Skeleton className="h-44 w-full" />
       </div>
     </div>
   );
@@ -225,9 +205,6 @@ export function LibrarySkeleton() {
           </div>
           <Skeleton className="h-9 w-28 rounded-full" variant="rectangular" />
         </div>
-
-        {/* Metrics */}
-        <DashboardMetricsSkeleton />
 
         {/* Toolbar Skeleton */}
         <div className="flex justify-end mb-4">

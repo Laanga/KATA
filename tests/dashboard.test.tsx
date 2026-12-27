@@ -1,9 +1,9 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { getDashboardSummary, getDailyAdditions, formatRating } from '@/lib/utils/dashboard';
 import { useMediaStore } from '@/lib/store';
-import HomePage from '@/app/(app)/home/page';
 import ProfilePage from '@/app/(app)/profile/page';
+import { HomeView } from '@/components/dashboard/HomeView';
 import type { MediaItem } from '@/types/media';
 const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push }) }));
@@ -25,7 +25,19 @@ const makeItem = (overrides: Partial<MediaItem> = {}): MediaItem => ({
   createdAt: '2026-01-01T12:00:00Z',
   ...overrides,
 });
+vi.mock('react-hot-toast', () => ({ default: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('@/components/ui/HorizontalScroll', () => ({
+  HorizontalScroll: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+}));
+vi.mock('@/components/ui/Modal', () => ({
+  Modal: ({ title, children }: { title: string; children: React.ReactNode }) => (
+    <div role="dialog" aria-label={title}>
+      {children}
+    </div>
+  ),
+}));
 beforeEach(() => {
+  localStorage.clear();
   useMediaStore.getState().reset('qa');
   useMediaStore.setState({ isInitialized: true });
   push.mockClear();
@@ -82,7 +94,7 @@ it('opens an item for editing and clears stale filters before viewing in-progres
     searchQuery: 'unrelated',
     filters: { type: 'GAME', genre: 'Drama', rating: 'HIGH', status: 'COMPLETED' },
   });
-  render(<HomePage />);
+  render(<HomeView assistants={false} />);
   fireEvent.click(screen.getAllByRole('button', { name: 'Actualizar Libro' })[0]);
   expect(screen.getByRole('dialog')).toHaveTextContent('Libro');
   fireEvent.click(screen.getByRole('button', { name: 'Ver todos' }));
@@ -96,16 +108,61 @@ it('opens an item for editing and clears stale filters before viewing in-progres
   expect(push).toHaveBeenCalledWith('/library');
 });
 it('offers a first title when empty and pending titles when nothing is in progress', () => {
-  const view = render(<HomePage />);
+  const view = render(<HomeView assistants={false} />);
   expect(screen.getByRole('link', { name: 'Añadir mi primer título' })).toHaveAttribute(
     'href',
     '/search',
   );
   view.unmount();
   useMediaStore.setState({ items: [makeItem({ status: 'COMPLETED' })] });
-  render(<HomePage />);
-  fireEvent.click(screen.getByRole('button', { name: 'Ver pendientes' }));
+  render(<HomeView assistants={false} />);
+  expect(screen.getByRole('link', { name: 'Ir a Descubrir' })).toHaveAttribute('href', '/discover');
+  fireEvent.click(screen.getByRole('button', { name: /Pendientes/ }));
   expect(useMediaStore.getState().filters.status).toBe('WANT_TO_CONSUME');
+});
+it('finishes a title in one tap, rates it in another and can undo', async () => {
+  const updateItem = vi.fn().mockResolvedValue(undefined);
+  useMediaStore.setState({ items: [makeItem()], updateItem });
+  render(<HomeView assistants={false} />);
+  fireEvent.click(screen.getByRole('button', { name: 'Marcar Libro como terminado' }));
+  expect(await screen.findByRole('dialog', { name: 'Terminado' })).toBeInTheDocument();
+  expect(updateItem).toHaveBeenLastCalledWith('1', { status: 'COMPLETED' });
+  fireEvent.click(screen.getByRole('button', { name: '4 estrellas' }));
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(updateItem).toHaveBeenLastCalledWith('1', { rating: 4 });
+
+  fireEvent.click(screen.getByRole('button', { name: 'Marcar Libro como terminado' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Deshacer' }));
+  await waitFor(() => expect(updateItem).toHaveBeenLastCalledWith('1', { status: 'READING' }));
+});
+it('proposes one pending title at a time and starts it with its own status', async () => {
+  const updateItem = vi.fn().mockResolvedValue(undefined);
+  useMediaStore.setState({
+    items: [
+      makeItem({ id: 'a', title: 'Celeste', type: 'GAME', status: 'WANT_TO_PLAY' }),
+      makeItem({ id: 'b', title: 'Hades', type: 'GAME', status: 'WANT_TO_PLAY' }),
+    ],
+    updateItem,
+  });
+  render(<HomeView assistants={false} />);
+  const first = screen.queryByText('Celeste') ? 'Celeste' : 'Hades';
+  fireEvent.click(screen.getByRole('button', { name: 'Otro' }));
+  expect(screen.queryByText(first)).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'Empezar' }));
+  await waitFor(() =>
+    expect(updateItem).toHaveBeenCalledWith(expect.any(String), { status: 'PLAYING' }),
+  );
+});
+it('announces the assistants only when they are public, until dismissed', () => {
+  const view = render(<HomeView assistants={false} />);
+  expect(screen.queryByText(/Claude o ChatGPT/)).toBeNull();
+  view.unmount();
+  const shown = render(<HomeView assistants />);
+  fireEvent.click(screen.getByRole('button', { name: 'Cerrar aviso' }));
+  expect(screen.queryByText(/Claude o ChatGPT/)).toBeNull();
+  shown.unmount();
+  render(<HomeView assistants />);
+  expect(screen.queryByText(/Claude o ChatGPT/)).toBeNull();
 });
 it('preserves zero-rated reviews and opens their editing form', () => {
   useMediaStore.setState({ items: [makeItem({ rating: 0, review: 'No me gustó' })] });
