@@ -5,6 +5,7 @@ import { useState, useEffect, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import { Mail, RefreshCw, ArrowLeft } from 'lucide-react';
 import { Button, ButtonLink } from '@/components/ui/Button';
+import { authErrorMessage } from '@/lib/utils/authErrors';
 import toast from 'react-hot-toast';
 import gsap from 'gsap';
 
@@ -101,8 +102,7 @@ export default function VerifyEmailPage() {
       toast.success('Email reenviado. Revisa tu bandeja de entrada.');
     } catch (error: unknown) {
       console.error('Error al reenviar email:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Error al reenviar el email';
-      toast.error(errorMessage);
+      toast.error(authErrorMessage(error, 'No pudimos reenviar el correo. Inténtalo de nuevo.'));
     } finally {
       setIsResending(false);
     }

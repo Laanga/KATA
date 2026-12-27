@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { Copy } from 'lucide-react';
 import type { OAuthGrant } from '@supabase/supabase-js';
 import toast from 'react-hot-toast';
@@ -79,7 +80,13 @@ function ConnectedAppsPanel() {
       </h3>
       <div className="space-y-3">
         <p className="text-sm text-[var(--text-secondary)]">
-          Conecta Claude o ChatGPT con tu biblioteca añadiendo esta dirección como conector:
+          Conecta Claude o ChatGPT con tu biblioteca añadiendo esta dirección como conector.{' '}
+          <Link
+            href="/ayuda/conectar"
+            className="text-[var(--kata-accent-text)] underline underline-offset-4"
+          >
+            Ver los pasos
+          </Link>
         </p>
         <div className="kata-panel kata-panel--subtle flex items-center justify-between gap-3 p-3">
           <code className="min-w-0 break-all text-sm text-white">{address}</code>

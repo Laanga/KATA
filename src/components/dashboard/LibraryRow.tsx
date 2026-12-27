@@ -14,7 +14,7 @@ export function LibraryRow({
   recent?: boolean;
 }) {
   return (
-    <div className="flex items-start gap-3 py-4">
+    <div className="flex items-center gap-3 py-3">
       <MediaCover
         src={item.coverUrl}
         alt=""
@@ -32,16 +32,16 @@ export function LibraryRow({
             ? `Añadido el ${new Date(item.createdAt).toLocaleDateString('es-ES')}`
             : STATUS_LABELS[item.status]}
         </p>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="mt-2"
-          aria-label={`Actualizar ${item.title}`}
-          onClick={() => onEdit(item)}
-        >
-          Actualizar
-        </Button>
       </div>
+      <Button
+        variant="outline"
+        size="sm"
+        className="shrink-0"
+        aria-label={`Actualizar ${item.title}`}
+        onClick={() => onEdit(item)}
+      >
+        Actualizar
+      </Button>
     </div>
   );
 }

@@ -2,6 +2,7 @@ import { providerFetch } from '@/lib/api/providerFetch';
 import type { TMDBGenre, TMDBMovie } from '@/types/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { authorizeApi } from '@/lib/api/authorize';
+import { isReadableTitle } from '@/lib/media/results';
 
 export async function GET(request: NextRequest) {
   const denied = await authorizeApi();
@@ -39,9 +40,12 @@ export async function GET(request: NextRequest) {
     discoverUrl.searchParams.set('api_key', apiKey);
     discoverUrl.searchParams.set('language', 'es-ES');
     discoverUrl.searchParams.set('region', 'ES');
-    discoverUrl.searchParams.set('primary_release_date.gte', now.toISOString().split('T')[0]);
-    discoverUrl.searchParams.set('primary_release_date.lte', dateTo.toISOString().split('T')[0]);
-    discoverUrl.searchParams.set('sort_by', 'primary_release_date.asc');
+    // Estrenos en cines españoles (2 y 3: limitado y general), los más esperados primero. Por fecha
+    // salían antes cientos de títulos sin distribución aquí.
+    discoverUrl.searchParams.set('release_date.gte', now.toISOString().split('T')[0]);
+    discoverUrl.searchParams.set('release_date.lte', dateTo.toISOString().split('T')[0]);
+    discoverUrl.searchParams.set('with_release_type', '2|3');
+    discoverUrl.searchParams.set('sort_by', 'popularity.desc');
     discoverUrl.searchParams.set('page', '1');
 
     // Filtrar por género si se especifica
@@ -73,7 +77,9 @@ export async function GET(request: NextRequest) {
     }));
 
     return NextResponse.json({
-      results: (data.results || []).filter((item: TMDBMovie) => item.poster_path),
+      results: (data.results || []).filter(
+        (item: TMDBMovie) => item.poster_path && isReadableTitle(item.title),
+      ),
       availableGenres,
     });
   } catch (error) {

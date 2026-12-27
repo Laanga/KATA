@@ -5,6 +5,7 @@ import { TextInput } from '@/components/ui/Field';
 
 import { useState, useEffect } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { authErrorMessage } from '@/lib/utils/authErrors';
 import toast from 'react-hot-toast';
 import Link from 'next/link';
 import { ArrowLeft, Lock, CheckCircle, AlertCircle } from 'lucide-react';
@@ -70,9 +71,7 @@ export default function ResetPasswordPage() {
       await supabase.auth.signOut();
     } catch (error: unknown) {
       console.error('Error al actualizar contraseña:', error);
-      const errorMessage =
-        error instanceof Error ? error.message : 'Error al actualizar la contraseña';
-      toast.error(errorMessage);
+      toast.error(authErrorMessage(error, 'No pudimos cambiar la contraseña. Inténtalo de nuevo.'));
     } finally {
       setIsLoading(false);
     }
@@ -148,7 +147,8 @@ export default function ResetPasswordPage() {
               <div>
                 <h2 className="kata-title-section mb-2">Enlace inválido o expirado</h2>
                 <p className="text-[var(--text-secondary)] text-sm">
-                  El enlace de recuperación ha expirado o ya fue utilizado
+                  El enlace ha caducado, ya se usó o se abrió en otro navegador. Ábrelo en el mismo
+                  desde el que lo pediste.
                 </p>
               </div>
               <ButtonLink variant="primary" href="/forgot-password" className="w-full">

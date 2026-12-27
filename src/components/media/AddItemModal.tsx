@@ -160,7 +160,7 @@ export function AddItemModal({
       onClose={() => {
         if (!isSaving) onClose();
       }}
-      title={gentle ? 'Guarda tu primer título' : 'Añadir a tu Biblioteca'}
+      title={gentle ? 'Guarda tu primer título' : 'Añadir a tu biblioteca'}
       size={gentle ? 'md' : 'lg'}
     >
       <form onSubmit={handleSubmit} className="space-y-6">

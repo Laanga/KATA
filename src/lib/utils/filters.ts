@@ -70,6 +70,12 @@ export function filterMediaItems(items: MediaItem[], filters: MediaFilters): Med
   return filtered;
 }
 
+/** Sin nota no es un cero: esos títulos van siempre al final. */
+const byRating = (compare: (a: number, b: number) => number) => (a: MediaItem, b: MediaItem) =>
+  a.rating === null || b.rating === null
+    ? Number(a.rating === null) - Number(b.rating === null)
+    : compare(a.rating, b.rating);
+
 /**
  * Sort media items
  */
@@ -88,21 +94,28 @@ export function sortMediaItems(items: MediaItem[], sortBy: SortBy): MediaItem[] 
       );
 
     case 'rating_desc':
-      return sorted.sort((a, b) => (b.rating || 0) - (a.rating || 0));
+      return sorted.sort(byRating((a, b) => b - a));
 
     case 'rating_asc':
-      return sorted.sort((a, b) => (a.rating || 0) - (b.rating || 0));
+      return sorted.sort(byRating((a, b) => a - b));
 
     case 'title_asc':
-      return sorted.sort((a, b) => a.title.localeCompare(b.title));
+      return sorted.sort((a, b) => a.title.localeCompare(b.title, 'es'));
 
     case 'title_desc':
-      return sorted.sort((a, b) => b.title.localeCompare(a.title));
+      return sorted.sort((a, b) => b.title.localeCompare(a.title, 'es'));
 
     default:
       return sorted;
   }
 }
+
+/** «Pokemon» encuentra «Pokémon». */
+const searchable = (text = '') =>
+  text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLowerCase();
 
 /**
  * Search media items by query
@@ -110,20 +123,20 @@ export function sortMediaItems(items: MediaItem[], sortBy: SortBy): MediaItem[] 
 export function searchMediaItems(items: MediaItem[], query: string): MediaItem[] {
   if (!query || query.length < 2) return items;
 
-  const lowerQuery = query.toLowerCase();
+  const lowerQuery = searchable(query.trim());
 
   return items.filter((item) => {
     // Search in title
-    if (item.title.toLowerCase().includes(lowerQuery)) return true;
+    if (searchable(item.title).includes(lowerQuery)) return true;
 
     // Search in author (books)
-    if (item.author?.toLowerCase().includes(lowerQuery)) return true;
+    if (searchable(item.author).includes(lowerQuery)) return true;
 
     // Search in platform (games)
-    if (item.platform?.toLowerCase().includes(lowerQuery)) return true;
+    if (searchable(item.platform).includes(lowerQuery)) return true;
 
     // Search in genres
-    if (item.genres?.some((genre) => genre.toLowerCase().includes(lowerQuery))) return true;
+    if (item.genres?.some((genre) => searchable(genre).includes(lowerQuery))) return true;
 
     return false;
   });

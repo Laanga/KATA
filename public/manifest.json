@@ -1,7 +1,7 @@
 {
-  "name": "Kata - Tu biblioteca personal de medios",
+  "name": "Kata",
   "short_name": "Kata",
-  "description": "Organiza, trackea y descubre películas, series, libros y videojuegos en un solo lugar.",
+  "description": "Tu biblioteca de libros, películas, series y juegos.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0a0a0a",

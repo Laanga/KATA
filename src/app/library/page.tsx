@@ -1,23 +1,29 @@
 'use client';
-import { Chip } from '@/components/ui/Choice';
 import { Button } from '@/components/ui/Button';
 
 import { useState } from 'react';
 import { KataCard } from '@/components/media/KataCard';
 import { MediaCover } from '@/components/media/MediaCover';
-import { FilterBar } from '@/components/library/FilterBar';
+import { FilterBar, type ViewMode } from '@/components/library/FilterBar';
 import { EditItemModal } from '@/components/media/EditItemModal';
 import { useMediaStore, useFilteredItems } from '@/lib/store';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { LibrarySkeleton } from '@/components/ui/Skeleton';
-import { BookOpen, Grid3x3, List, Star, Edit } from 'lucide-react';
+import { BookOpen, Star, Edit } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { formatScore } from '@/lib/utils/dashboard';
 import { AnimatedGrid } from '@/components/AnimatedGrid';
 import { FadeIn } from '@/components/FadeIn';
 import { DashboardMetrics } from '@/components/dashboard/DashboardMetrics';
 import CollectionsSidebar from '@/components/collections/CollectionsSidebar';
 import CollectionsFilter from '@/components/collections/CollectionsFilter';
-import { TYPE_COLORS, TYPE_LABELS, STATUS_LABELS, STATUS_COLORS } from '@/lib/utils/constants';
+import {
+  TYPE_COLORS,
+  TYPE_LABELS,
+  STATUS_LABELS,
+  STATUS_COLORS,
+  typeColor,
+} from '@/lib/utils/constants';
 import type { MediaItem } from '@/types/media';
 
 export default function LibraryPage() {
@@ -28,7 +34,7 @@ export default function LibraryPage() {
   const isInitialized = useMediaStore((state) => state.isInitialized);
   const [editingItem, setEditingItem] = useState<MediaItem | null>(null);
   const [selectedCollection, setSelectedCollection] = useState<string | 'ALL'>('ALL');
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [viewMode, setViewMode] = useState<ViewMode>('grid');
 
   // Set de ids para filtrar por colección en O(n) en lugar de recorrer la colección por cada item.
   const collectionIds =
@@ -37,13 +43,22 @@ export default function LibraryPage() {
     ? filteredItems.filter((item) => collectionIds.has(item.id))
     : filteredItems;
 
+  const filters = useMediaStore((state) => state.filters);
+  const searchQuery = useMediaStore((state) => state.searchQuery);
+  const isFiltered = !!searchQuery || Object.values(filters).some((value) => value !== 'ALL');
+  const clearFilters = () => {
+    const store = useMediaStore.getState();
+    store.resetFilters();
+    store.setSearchQuery('');
+  };
+
   if (!isInitialized) {
     return <LibrarySkeleton />;
   }
 
   return (
     <>
-      <div className="min-h-screen pb-nav-safe relative overflow-hidden">
+      <div className="min-h-screen pb-nav-safe relative">
         {/* Ambient glow */}
         <div className="fixed inset-0 pointer-events-none">
           <div className="absolute top-0 left-1/4 w-96 h-96 bg-emerald-500/5 rounded-full blur-3xl animate-pulse" />
@@ -60,7 +75,10 @@ export default function LibraryPage() {
 
         <div className="flex pt-2 md:pt-16 relative z-10">
           {/* Sidebar de Colecciones */}
-          <aside className="hidden lg:block sticky top-14 sm:top-16 h-[calc(100vh-3.5rem)] sm:h-[calc(100vh-4rem)] pt-8 pl-4">
+          <aside
+            className="hidden lg:block sticky top-16 h-fit max-h-[calc(100vh-4rem)] shrink-0 overflow-y-auto pt-8 pb-4 pl-4"
+            data-lenis-prevent
+          >
             <CollectionsSidebar
               selectedCollection={selectedCollection}
               onCollectionSelect={setSelectedCollection}
@@ -69,93 +87,52 @@ export default function LibraryPage() {
 
           {/* Contenido principal */}
           <main className="flex-1 container mx-auto px-4 sm:px-6 pt-6 sm:pt-8">
-            {/* Header */}
-            <FadeIn direction="up" delay={0.1}>
-              <div className="mb-6 sm:mb-8 flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
-                <div>
-                  <h1 className="kata-title-page">Tu Biblioteca</h1>
-                  <p className="text-sm sm:text-base text-[var(--text-secondary)]">
-                    Tu colección personal de medios
-                  </p>
-                </div>
-
-                <div className="liquid-glass-soft inline-flex items-center gap-2 self-start sm:self-end px-4 py-2 rounded-full border border-white/10 text-sm">
-                  <span className="text-white font-semibold">{displayItems.length}</span>
-                  <span className="text-[var(--text-tertiary)]">de</span>
-                  <span className="text-[var(--text-secondary)]">{totalItems}</span>
-                  {selectedCollection !== 'ALL' && (
-                    <span className="text-[var(--text-tertiary)] text-xs ml-1">en colección</span>
-                  )}
-                </div>
+            <div className="mb-5 sm:mb-6 flex items-end justify-between gap-4">
+              <div>
+                <h1 className="kata-title-page">Tu biblioteca</h1>
+                <p className="kata-copy hidden sm:block">Todo lo que has guardado, a mano.</p>
               </div>
-            </FadeIn>
+              <p className="shrink-0 pb-1 text-sm text-[var(--text-secondary)]" role="status">
+                <span className="font-semibold text-white">{displayItems.length}</span>
+                {displayItems.length !== totalItems && ` de ${totalItems}`}{' '}
+                {totalItems === 1 ? 'título' : 'títulos'}
+              </p>
+            </div>
 
-            {/* Métricas */}
-            <FadeIn direction="up" delay={0.15}>
-              <DashboardMetrics />
-            </FadeIn>
+            <DashboardMetrics />
 
-            {/* Filter row: sticky solo en escritorio (en móvil ocuparía demasiado viewport) */}
-            <div className="md:sticky md:top-20 z-20 -mx-4 sm:-mx-6 px-4 sm:px-6 py-3 mb-4 md:backdrop-blur-md">
-              <FadeIn direction="up" delay={0.2}>
-                <div className="flex items-center justify-between gap-3 mb-4">
-                  <div></div>
-
-                  {/* Segmented Grid/List toggle */}
-                  <div
-                    className="liquid-glass-soft inline-flex items-center gap-1 p-1 rounded-full border border-white/10"
-                    role="group"
-                    aria-label="Modo de vista"
-                  >
-                    <Chip
-                      selected={viewMode === 'grid'}
-                      onClick={() => setViewMode('grid')}
-                      className="shrink-0"
-                      aria-label="Vista de cuadrícula"
-                    >
-                      <Grid3x3 size={14} />
-                      <span className="hidden sm:inline">Cuadrícula</span>
-                    </Chip>
-                    <Chip
-                      selected={viewMode === 'list'}
-                      onClick={() => setViewMode('list')}
-                      className="shrink-0"
-                      aria-label="Vista de lista"
-                    >
-                      <List size={14} />
-                      <span className="hidden sm:inline">Lista</span>
-                    </Chip>
-                  </div>
-                </div>
-              </FadeIn>
-
-              <FadeIn direction="up" delay={0.25}>
-                <FilterBar />
-              </FadeIn>
+            {/* Fija solo en escritorio: en móvil ocuparía demasiada pantalla */}
+            <div className="lg:sticky lg:top-20 z-20 mb-6">
+              <div className="kata-toolbar">
+                <FilterBar viewMode={viewMode} onViewModeChange={setViewMode} />
+              </div>
             </div>
 
             {/* Results */}
-            <div className="mt-8">
+            <div>
               {displayItems.length === 0 ? (
-                <FadeIn delay={0.3}>
-                  <EmptyState
-                    icon={<BookOpen />}
-                    title={
-                      selectedCollection !== 'ALL'
-                        ? 'Colección vacía'
-                        : 'No se encontraron elementos'
-                    }
-                    description={
-                      selectedCollection !== 'ALL'
-                        ? 'Esta colección aún no tiene elementos. Añade algunos desde las tarjetas de tus items.'
-                        : 'Intenta ajustar tus filtros o busca nuevos elementos para añadir a tu biblioteca.'
-                    }
-                    action={{
-                      label: 'Comenzar a Buscar',
-                      onClick: () => router.push('/search'),
-                    }}
-                  />
-                </FadeIn>
+                <EmptyState
+                  icon={<BookOpen />}
+                  title={
+                    totalItems === 0
+                      ? 'Tu biblioteca está vacía'
+                      : isFiltered
+                        ? 'Nada con estos filtros'
+                        : 'Colección vacía'
+                  }
+                  description={
+                    totalItems === 0
+                      ? 'Busca un libro, juego, película o serie y guárdalo aquí.'
+                      : isFiltered
+                        ? 'Prueba con otra búsqueda o quita los filtros para ver tus títulos.'
+                        : 'Abre cualquier título, pulsa Editar y añádelo a esta colección.'
+                  }
+                  action={
+                    totalItems > 0 && isFiltered
+                      ? { label: 'Quitar filtros', onClick: clearFilters }
+                      : { label: 'Buscar títulos', onClick: () => router.push('/search') }
+                  }
+                />
               ) : viewMode === 'grid' ? (
                 <AnimatedGrid staggerDelay={0.04}>
                   {displayItems.map((item) => (
@@ -179,9 +156,9 @@ export default function LibraryPage() {
                             <span
                               className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide px-2 py-0.5 rounded-full"
                               style={{
-                                backgroundColor: `${TYPE_COLORS[item.type]}1f`,
+                                backgroundColor: typeColor(item.type, 12),
                                 color: TYPE_COLORS[item.type],
-                                boxShadow: `inset 0 0 0 1px ${TYPE_COLORS[item.type]}40`,
+                                boxShadow: `inset 0 0 0 1px ${typeColor(item.type, 25)}`,
                               }}
                             >
                               {TYPE_LABELS[item.type]}
@@ -206,7 +183,7 @@ export default function LibraryPage() {
                         {item.rating !== null && (
                           <div className="flex items-center gap-1 text-[var(--accent-warning)] text-xs sm:text-sm font-medium px-1 sm:px-3">
                             <Star size={14} fill="currentColor" />
-                            {item.rating.toFixed(1)}
+                            {formatScore(item.rating)}
                           </div>
                         )}
                         <Button

@@ -63,14 +63,22 @@ const notoKanji = localFont({
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 
+const DESCRIPTION =
+  'Guarda lo que quieres leer, ver y jugar, recuerda qué te pareció y elige lo siguiente. Gratis y sin anuncios.';
+const OG_IMAGE = {
+  url: '/og-image.jpg',
+  width: 1200,
+  height: 630,
+  alt: 'Kata, tu biblioteca de libros, películas, series y juegos',
+};
+
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://kata.app'),
   title: {
-    default: 'Kata (型) - Tu biblioteca personal de medios',
+    default: 'Kata · Tu biblioteca de libros, películas, series y juegos',
     template: '%s | Kata',
   },
-  description:
-    'Organiza, trackea y descubre películas, series, libros y videojuegos en un solo lugar. Tu biblioteca personal multimedia con datos reales de APIs profesionales.',
+  description: DESCRIPTION,
   keywords: [
     'biblioteca',
     'medios',
@@ -95,27 +103,16 @@ export const metadata: Metadata = {
     locale: 'es_ES',
     url: '/',
     siteName: 'Kata',
-    title: 'Kata (型) - Tu biblioteca personal de medios',
-    description:
-      'Organiza, trackea y descubre películas, series, libros y videojuegos en un solo lugar.',
-    // TODO: Create og-image.png (1200x630) for social sharing
-    // images: [
-    //   {
-    //     url: "/og-image.png",
-    //     width: 1200,
-    //     height: 630,
-    //     alt: "Kata - Biblioteca personal de medios",
-    //   },
-    // ],
+    title: 'Kata · Tu biblioteca de libros, películas, series y juegos',
+    description: DESCRIPTION,
+    images: [OG_IMAGE],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Kata (型) - Tu biblioteca personal de medios',
-    description:
-      'Organiza, trackea y descubre películas, series, libros y videojuegos en un solo lugar.',
-    // TODO: Update images when og-image.png is created
-    // images: ["/og-image.png"],
-    creator: '@kata',
+    title: 'Kata · Tu biblioteca de libros, películas, series y juegos',
+    description: DESCRIPTION,
+    images: [OG_IMAGE],
+    creator: '@laanga_xyz',
   },
   robots: {
     index: true,

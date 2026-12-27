@@ -69,7 +69,7 @@ export function MediaGridSkeleton({ count = 6 }: { count?: number }) {
 // Dashboard Metrics Skeleton
 export function DashboardMetricsSkeleton() {
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6 sm:mb-8">
+    <div className="hidden sm:grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
       {Array.from({ length: 4 }).map((_, i) => (
         <div
           key={i}
@@ -265,6 +265,23 @@ export function ProfileSkeleton() {
         <Skeleton className="h-72 w-full" />
         <Skeleton className="h-72 w-full" />
       </div>
+    </div>
+  );
+}
+
+/** Fila de tarjetas de Descubrir mientras responde el catálogo: evita el salto al llegar. */
+export function CardRowSkeleton({ label }: { label: string }) {
+  return (
+    <div role="status" aria-label={label} className="flex gap-3 sm:gap-4 overflow-hidden pb-4">
+      {Array.from({ length: 6 }).map((_, i) => (
+        <div key={i} className="kata-panel kata-panel--subtle w-40 sm:w-48 shrink-0 p-0">
+          <Skeleton className="aspect-[2/3] rounded-t-[var(--kata-radius-card)]" />
+          <div className="space-y-3 p-3">
+            <Skeleton className="h-12" />
+            <Skeleton className="h-11 sm:h-9" />
+          </div>
+        </div>
+      ))}
     </div>
   );
 }

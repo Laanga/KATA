@@ -12,6 +12,29 @@ export interface MediaResult {
   overview?: string;
   genres: string[];
 }
+/** Títulos sin traducir que quedan solo en japonés, hindi, coreano… no dicen nada en la lista. */
+export const isReadableTitle = (title?: string) => /\p{Script=Latin}|\d/u.test(title ?? '');
+const plain = (text: string) =>
+  text
+    .normalize('NFD')
+    .replace(/\p{Diacritic}/gu, '')
+    .toLocaleLowerCase()
+    .trim();
+/**
+ * Alterna los formatos para que los libros no dejen abajo lo demás. Va primero lo que se llama
+ * como lo buscado, en cada formato y entre ellos; el resto conserva el orden del proveedor.
+ */
+export function interleaveResults(groups: MediaResult[][], query: string): MediaResult[] {
+  const wanted = plain(query);
+  const exact = (result?: MediaResult) => Number(!!result && plain(result.title) === wanted);
+  const ordered = groups
+    .map((group) => [...group].sort((a, b) => exact(b) - exact(a)))
+    .sort((a, b) => exact(b[0]) - exact(a[0]));
+  const longest = Math.max(0, ...groups.map((group) => group.length));
+  return Array.from({ length: longest }, (_, rank) =>
+    ordered.flatMap((group) => group[rank] ?? []),
+  ).flat();
+}
 const object = (v: unknown): Record<string, unknown> =>
   v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : {};
 const str = (v: unknown): string | undefined =>

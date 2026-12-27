@@ -3,17 +3,17 @@ import { MediaType, MediaStatus } from '@/types/media';
 // Status Labels
 export const STATUS_LABELS: Record<MediaStatus, string> = {
   // Books
-  WANT_TO_READ: 'Quiero Leer',
+  WANT_TO_READ: 'Quiero leer',
   READING: 'Leyendo',
-  
+
   // Games
-  WANT_TO_PLAY: 'Quiero Jugar',
+  WANT_TO_PLAY: 'Quiero jugar',
   PLAYING: 'Jugando',
-  
+
   // Movies/Series
-  WANT_TO_WATCH: 'Quiero Ver',
+  WANT_TO_WATCH: 'Quiero ver',
   WATCHING: 'Viendo',
-  
+
   // Shared
   COMPLETED: 'Completado',
   DROPPED: 'Abandonado',
@@ -27,13 +27,17 @@ export const TYPE_COLORS: Record<MediaType, string> = {
   SERIES: 'var(--color-series)',
 };
 
+/** Color de un formato con transparencia: al ser variables CSS no admiten un sufijo hexadecimal. */
+export const typeColor = (type: MediaType, percent: number) =>
+  `color-mix(in srgb, ${TYPE_COLORS[type]} ${percent}%, transparent)`;
+
 // Status Colors
 export const STATUS_COLORS: Record<string, string> = {
-  WANT_TO_READ: 'var(--accent-muted)',
+  WANT_TO_READ: 'var(--text-secondary)',
   READING: 'var(--accent-warning)',
-  WANT_TO_PLAY: 'var(--accent-muted)',
+  WANT_TO_PLAY: 'var(--text-secondary)',
   PLAYING: 'var(--accent-warning)',
-  WANT_TO_WATCH: 'var(--accent-muted)',
+  WANT_TO_WATCH: 'var(--text-secondary)',
   WATCHING: 'var(--accent-warning)',
   COMPLETED: 'var(--accent-success)',
   DROPPED: 'var(--text-tertiary)',

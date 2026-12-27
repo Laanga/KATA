@@ -2,6 +2,7 @@ import { providerFetch } from '@/lib/api/providerFetch';
 import type { TMDBGenre, TMDBSeries } from '@/types/api';
 import { NextRequest, NextResponse } from 'next/server';
 import { authorizeApi } from '@/lib/api/authorize';
+import { isReadableTitle } from '@/lib/media/results';
 
 export async function GET(request: NextRequest) {
   const denied = await authorizeApi();
@@ -40,7 +41,7 @@ export async function GET(request: NextRequest) {
     discoverUrl.searchParams.set('language', 'es-ES');
     discoverUrl.searchParams.set('first_air_date.gte', now.toISOString().split('T')[0]);
     discoverUrl.searchParams.set('first_air_date.lte', dateTo.toISOString().split('T')[0]);
-    discoverUrl.searchParams.set('sort_by', 'first_air_date.asc');
+    discoverUrl.searchParams.set('sort_by', 'popularity.desc');
     discoverUrl.searchParams.set('page', '1');
 
     // Filtrar por género si se especifica
@@ -51,10 +52,9 @@ export async function GET(request: NextRequest) {
     // Próximos estrenos y géneros en paralelo; ambos cambian poco y se cachean en el servidor.
     const [response, genresResponse] = await Promise.all([
       providerFetch(discoverUrl.toString(), { next: { revalidate: 3600 } }),
-      providerFetch(
-        `https://api.themoviedb.org/3/genre/tv/list?api_key=${apiKey}&language=es-ES`,
-        { next: { revalidate: 86400 } },
-      ).catch(() => null),
+      providerFetch(`https://api.themoviedb.org/3/genre/tv/list?api_key=${apiKey}&language=es-ES`, {
+        next: { revalidate: 86400 },
+      }).catch(() => null),
     ]);
 
     if (!response.ok) {
@@ -72,7 +72,9 @@ export async function GET(request: NextRequest) {
     }));
 
     return NextResponse.json({
-      results: (data.results || []).filter((item: TMDBSeries) => item.poster_path),
+      results: (data.results || []).filter(
+        (item: TMDBSeries) => item.poster_path && isReadableTitle(item.name),
+      ),
       availableGenres,
     });
   } catch (error) {

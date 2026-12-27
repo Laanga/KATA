@@ -227,7 +227,7 @@ export default function CollectionsSidebar({
             <div className="text-center py-8 text-[var(--text-tertiary)]">
               <Folder className="w-10 h-10 mx-auto mb-2 opacity-40" />
               <p className="text-sm">No tienes colecciones</p>
-              <p className="text-xs mt-1 opacity-70">Crea una para organizar tus items</p>
+              <p className="text-xs mt-1 opacity-70">Crea una para organizar tus títulos</p>
             </div>
           )}
         </div>

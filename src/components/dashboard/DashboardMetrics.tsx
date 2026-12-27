@@ -2,6 +2,7 @@
 
 import { FadeIn } from '@/components/FadeIn';
 import { useMediaStore } from '@/lib/store';
+import { formatScore } from '@/lib/utils/dashboard';
 import { Trophy, Star, Book, Calendar } from 'lucide-react';
 import { useMemo } from 'react';
 
@@ -13,6 +14,7 @@ const ACCENTS: Record<AccentToken, { var: string; rgb: string }> = {
   secondary: { var: 'var(--accent-secondary)', rgb: '59, 130, 246' },
 };
 
+/** Solo en pantallas anchas: en móvil estos datos ya están en Inicio y Perfil. */
 export function DashboardMetrics() {
   const items = useMediaStore((state) => state.items);
 
@@ -24,10 +26,10 @@ export function DashboardMetrics() {
     const ratedItems = items.filter((i) => i.rating !== null);
     const avgRating =
       ratedItems.length > 0
-        ? (
-            ratedItems.reduce((acc, curr) => acc + (curr.rating || 0), 0) / ratedItems.length
-          ).toFixed(1)
-        : 'N/A';
+        ? formatScore(
+            ratedItems.reduce((acc, curr) => acc + (curr.rating || 0), 0) / ratedItems.length,
+          )
+        : '—';
 
     const now = new Date();
     const currentMonth = now.getMonth();
@@ -38,8 +40,8 @@ export function DashboardMetrics() {
     }).length;
 
     const completedThisMonth = items.filter((item) => {
-      if (item.status !== 'COMPLETED' || !item.updatedAt) return false;
-      const completedDate = new Date(item.updatedAt);
+      if (item.status !== 'COMPLETED' || !item.completedAt) return false;
+      const completedDate = new Date(item.completedAt);
       return (
         completedDate.getMonth() === currentMonth && completedDate.getFullYear() === currentYear
       );
@@ -56,9 +58,9 @@ export function DashboardMetrics() {
   }, [items]);
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 mb-6 sm:mb-8">
+    <div className="hidden sm:grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
       <MetricCard
-        label="Total de Elementos"
+        label="Títulos"
         value={metrics.totalItems.toString()}
         icon={<Book size={20} />}
         accent="primary"
@@ -66,20 +68,20 @@ export function DashboardMetrics() {
       />
       <MetricCard
         label="Completados"
-        value={`${metrics.completedItems} (${metrics.completionRate}%)`}
+        value={`${metrics.completedItems} (${metrics.completionRate} %)`}
         icon={<Trophy size={20} />}
         accent="gold"
         delay={0.1}
       />
       <MetricCard
-        label="Puntuación Media"
+        label="Nota media"
         value={metrics.avgRating}
         icon={<Star size={20} />}
         accent="gold"
         delay={0.2}
       />
       <MetricCard
-        label="Este Mes"
+        label="Añadidos este mes"
         value={`+${metrics.itemsThisMonth}`}
         subtext={`${metrics.completedThisMonth} completados`}
         icon={<Calendar size={20} />}

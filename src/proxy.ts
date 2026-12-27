@@ -51,6 +51,9 @@ const PUBLIC_ROUTES = [
   '/reset-password',
   '/verify-email',
   '/choose-username',
+  '/ayuda',
+  '/privacidad',
+  '/terminos',
 ];
 
 const AUTH_ROUTES = ['/login', '/signup', '/'];
@@ -170,6 +173,6 @@ export async function proxy(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|manifest.json|sw.js|cache-cleanup.js|mcp$|\\.well-known/|workbox-.*\\.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$|api/).*)',
+    '/((?!_next/static|_next/image|favicon.ico|manifest.json|robots.txt|sitemap.xml|sw.js|cache-cleanup.js|mcp$|\\.well-known/|workbox-.*\\.js|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$|api/).*)',
   ],
 };

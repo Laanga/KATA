@@ -4,15 +4,12 @@ import { TextInput } from '@/components/ui/Field';
 
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase/client';
+import { authErrorMessage } from '@/lib/utils/authErrors';
 import toast from 'react-hot-toast';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { isValidEmail, isValidUsername, isValidPassword } from '@/lib/utils/validation';
-
-interface AuthError {
-  message?: string;
-}
 
 interface AuthFormProps {
   mode: 'login' | 'signup';
@@ -41,8 +38,7 @@ export const AuthForm = ({ mode }: AuthFormProps) => {
       if (error) throw error;
     } catch (error) {
       console.error('Error con Google OAuth:', error);
-      const authError = error as AuthError;
-      toast.error(authError.message || 'Error al iniciar sesión con Google');
+      toast.error('No pudimos conectar con Google. Inténtalo de nuevo.');
       setIsGoogleLoading(false);
     }
   };
@@ -138,15 +134,14 @@ export const AuthForm = ({ mode }: AuthFormProps) => {
       }
     } catch (error) {
       console.error('Error de autenticación:', error);
-      const authError = error as AuthError;
-
-      if (authError.message?.includes('Invalid login credentials')) {
-        toast.error('Credenciales incorrectas');
-      } else if (authError.message?.includes('User already registered')) {
-        toast.error('Este email ya está registrado');
-      } else {
-        toast.error(authError.message || 'Error en la autenticación');
-      }
+      toast.error(
+        authErrorMessage(
+          error,
+          mode === 'login'
+            ? 'No pudimos iniciar sesión. Inténtalo de nuevo.'
+            : 'No pudimos crear la cuenta. Inténtalo de nuevo.',
+        ),
+      );
     } finally {
       setIsLoading(false);
     }
@@ -174,7 +169,7 @@ export const AuthForm = ({ mode }: AuthFormProps) => {
           {mode === 'signup' && (
             <div>
               <label htmlFor="username" className="kata-label">
-                Nombre de Usuario
+                Nombre de usuario
               </label>
               <TextInput
                 id="username"
@@ -237,7 +232,7 @@ export const AuthForm = ({ mode }: AuthFormProps) => {
           {mode === 'signup' && (
             <div>
               <label htmlFor="confirmPassword" className="kata-label">
-                Confirmar Contraseña
+                Confirmar contraseña
               </label>
               <TextInput
                 id="confirmPassword"
@@ -261,9 +256,23 @@ export const AuthForm = ({ mode }: AuthFormProps) => {
           variant="primary"
           className="w-full"
         >
-          {isLoading ? 'Cargando...' : mode === 'login' ? 'Iniciar Sesión' : 'Crear Cuenta'}
+          {isLoading ? 'Cargando...' : mode === 'login' ? 'Iniciar sesión' : 'Crear cuenta'}
         </Button>
       </form>
+
+      {mode === 'signup' && (
+        <p className="text-center text-xs text-[var(--text-tertiary)]">
+          Al crear una cuenta aceptas los{' '}
+          <Link href="/terminos" className="underline hover:text-white">
+            términos
+          </Link>{' '}
+          y la{' '}
+          <Link href="/privacidad" className="underline hover:text-white">
+            política de privacidad
+          </Link>
+          .
+        </p>
+      )}
 
       {/* Divider */}
       <div className="relative my-6">

@@ -25,20 +25,17 @@ export function PageTransition({ children }: { children: React.ReactNode }) {
     const element = contentRef.current;
     if (!element || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    // Page enter animation with scale and fade (same curve as GSAP's power3.out)
+    // Breve, para que cambiar de pantalla no se sienta lento.
     const animation = element.animate(
       [
-        { opacity: 0, transform: 'translateY(30px) scale(0.95)' },
-        { opacity: 1, transform: 'translateY(0) scale(1)' },
+        { opacity: 0, transform: 'translateY(8px)' },
+        { opacity: 1, transform: 'none' },
       ],
-      { duration: 600, easing: 'cubic-bezier(0.215, 0.61, 0.355, 1)' },
+      { duration: 250, easing: 'cubic-bezier(0.215, 0.61, 0.355, 1)' },
     );
     return () => animation.cancel();
   }, [pathname]);
 
-  return (
-    <div ref={contentRef} className="will-change-transform">
-      {children}
-    </div>
-  );
+  // Sin will-change: haría que los elementos fijos de las páginas se fueran con el scroll.
+  return <div ref={contentRef}>{children}</div>;
 }

@@ -29,3 +29,6 @@ export const CORS_HEADERS = {
     'Authorization, Content-Type, Accept, Mcp-Session-Id, Mcp-Protocol-Version, Last-Event-ID',
   'Access-Control-Expose-Headers': 'WWW-Authenticate, Mcp-Session-Id',
 };
+
+/** Abierto a cualquiera: solo entonces la portada y la ayuda lo enseñan. */
+export const mcpPublic = () => process.env.KATA_MCP === 'on';

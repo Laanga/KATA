@@ -32,9 +32,12 @@ import {
 } from '@/lib/utils/libraryTransfer';
 import { sameMedia } from '@/lib/utils/mediaIdentity';
 import { ConnectedApps } from './ConnectedApps';
+import { DeleteAccount } from './DeleteAccount';
+import { Credits, SiteLinks } from './layout/SiteFooter';
 import { useOnboarding } from './OnboardingProvider';
 import { useRouter } from 'next/navigation';
 import { saveAvatar, removeAvatar } from '@/lib/supabase/avatar';
+import { authErrorMessage } from '@/lib/utils/authErrors';
 import { isValidUsername } from '@/lib/utils/validation';
 
 interface SettingsModalProps {
@@ -55,6 +58,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   const [isTransferring, setIsTransferring] = useState(false);
   const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [username, setUsername] = useState('');
+  const [savedUsername, setSavedUsername] = useState('');
   const [email, setEmail] = useState('');
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const [isEditingUsername, setIsEditingUsername] = useState(false);
@@ -81,6 +85,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
         setIsGoogleUser(!!hasGoogleIdentity);
 
         setUsername(user.user_metadata?.username || user.email?.split('@')[0] || 'Usuario');
+        setSavedUsername(user.user_metadata?.username || '');
         setEmail(user.email || '');
         setAvatarUrl(user.user_metadata?.avatar_url || null);
       }
@@ -133,7 +138,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
     link.click();
 
     URL.revokeObjectURL(url);
-    toast.success(`Biblioteca exportada como JSON (${items.length} items)`);
+    toast.success(`Biblioteca exportada como JSON (${items.length} títulos)`);
   };
 
   const handleExportCSV = () => {
@@ -149,7 +154,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
     link.click();
 
     URL.revokeObjectURL(url);
-    toast.success(`Biblioteca exportada como CSV (${items.length} items)`);
+    toast.success(`Biblioteca exportada como CSV (${items.length} títulos)`);
   };
 
   const handleImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -246,9 +251,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
       toast.success('Email de recuperación enviado');
     } catch (error) {
       console.error('Error sending password reset email:', error);
-      toast.error(
-        error instanceof Error ? error.message : 'Error al enviar el email de recuperación',
-      );
+      toast.error(authErrorMessage(error, 'No pudimos enviar el correo. Inténtalo de nuevo.'));
     } finally {
       setIsSendingPasswordEmail(false);
     }
@@ -285,7 +288,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
           <div className="space-y-3 sm:space-y-4">
             {/* Avatar */}
             <div>
-              <label className="kata-label">Foto de Perfil</label>
+              <label className="kata-label">Foto de perfil</label>
               <div className="flex items-center gap-3 sm:gap-4">
                 {/* Avatar preview */}
                 <div className="relative group flex-shrink-0">
@@ -299,7 +302,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <User size={28} className="text-white/70 sm:size-[32]" />
+                      <User size={28} className="text-white/70 " />
                     )}
                   </div>
 
@@ -351,13 +354,13 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                 />
               </div>
               <p className="mt-1.5 text-xs text-[var(--text-tertiary)] sm:mt-2">
-                JPG, PNG o GIF. Máximo 2MB.
+                JPG, PNG, WebP o GIF. Máximo 2 MB.
               </p>
             </div>
 
             {/* Username */}
             <div>
-              <label className="kata-label">Nombre de Usuario</label>
+              <label className="kata-label">Nombre de usuario</label>
               <div className="flex gap-2">
                 <TextInput
                   type="text"
@@ -433,14 +436,14 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                       onClick={() => setIsChangingPassword(true)}
                       className="w-full justify-start"
                     >
-                      <Lock size={16} className="text-[var(--text-tertiary)] sm:size-[18]" />
+                      <Lock size={16} className="text-[var(--text-tertiary)] " />
                       <span className="text-xs text-white sm:text-sm">Cambiar contraseña</span>
                     </Button>
                   ) : (
                     <div className="kata-panel kata-panel--subtle space-y-2.5 p-3 sm:space-y-3 sm:p-4">
                       <div className="flex items-start gap-2 sm:gap-3">
                         <div className="mt-0.5">
-                          <Mail size={16} className="text-emerald-400 sm:size-[18]" />
+                          <Mail size={16} className="text-emerald-400 " />
                         </div>
                         <div className="flex-1">
                           <p className="text-xs text-white mb-1 sm:text-sm">
@@ -479,7 +482,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                   <div className="kata-notice">
                     <div className="flex items-start gap-2 sm:gap-3">
                       <div className="mt-0.5">
-                        <CheckCircle size={16} className="text-emerald-400 sm:size-[18]" />
+                        <CheckCircle size={16} className="text-emerald-400 " />
                       </div>
                       <div className="flex-1">
                         <p className="text-xs font-medium text-emerald-400 mb-1 sm:text-sm">
@@ -510,7 +513,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
         {/* Data Management */}
         <div>
           <h3 className="kata-section-label text-[var(--text-secondary)] mb-2 sm:mb-4">
-            Gestión de Datos
+            Gestión de datos
           </h3>
           <div className="space-y-1.5 sm:space-y-3">
             {/* Export JSON */}
@@ -522,7 +525,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-medium text-white sm:text-sm">Exportar como JSON</p>
                 <p className="text-xs text-[var(--text-tertiary)] line-clamp-1 sm:text-sm">
-                  Descarga tu biblioteca en formato JSON ({items.length} items)
+                  Descarga tu biblioteca en formato JSON ({items.length} títulos)
                 </p>
               </div>
             </ActionButton>
@@ -536,7 +539,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
               <div className="flex-1 min-w-0">
                 <p className="text-xs font-medium text-white sm:text-sm">Exportar como CSV</p>
                 <p className="text-xs text-[var(--text-tertiary)] line-clamp-1 sm:text-sm">
-                  Descarga tu biblioteca en formato CSV para Excel ({items.length} items)
+                  Descarga tu biblioteca en formato CSV para Excel ({items.length} títulos)
                 </p>
               </div>
             </ActionButton>
@@ -553,7 +556,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                 className="text-[var(--accent-primary)] flex-shrink-0 sm:w-5 sm:h-5"
               />
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-medium text-white sm:text-sm">Importar Biblioteca</p>
+                <p className="text-xs font-medium text-white sm:text-sm">Importar biblioteca</p>
                 <p className="text-xs text-[var(--text-tertiary)] line-clamp-1 sm:text-sm">
                   Restaurar desde una exportación JSON o CSV
                 </p>
@@ -603,9 +606,9 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
             {/* Clear Library */}
             {!showClearConfirm ? (
               <ActionButton variant="danger" onClick={() => setShowClearConfirm(true)}>
-                <Trash2 size={16} className="text-red-400 sm:size-[20]" />
+                <Trash2 size={16} className="text-red-400 " />
                 <div className="flex-1">
-                  <p className="text-xs font-medium text-red-400 sm:text-sm">Vaciar Biblioteca</p>
+                  <p className="text-xs font-medium text-red-400 sm:text-sm">Vaciar biblioteca</p>
                   <p className="text-xs text-red-400/70 sm:text-sm">
                     Eliminar todos los elementos de tu biblioteca
                   </p>
@@ -614,7 +617,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
             ) : (
               <div className="kata-notice kata-notice--error">
                 <p className="mb-2 text-xs text-red-400 sm:mb-3 sm:text-sm">
-                  ¿Estás seguro? Esto eliminará permanentemente todos los {items.length} elementos.
+                  ¿Estás seguro? Esto eliminará permanentemente todos los {items.length} títulos.
                 </p>
                 <div className="flex gap-2">
                   <Button
@@ -632,7 +635,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
                     isLoading={isTransferring}
                     className=""
                   >
-                    Sí, Vaciar Todo
+                    Sí, vaciar todo
                   </Button>
                 </div>
               </div>
@@ -666,27 +669,21 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
             Acerca de
           </h3>
           <div className="space-y-2 text-xs sm:text-sm">
-            <div className="flex justify-between">
-              <span className="text-[var(--text-tertiary)]">Versión</span>
-              <span className="text-white">1.0.0</span>
-            </div>
-            <div className="flex justify-between">
-              <span className="text-[var(--text-tertiary)]">Total de Elementos</span>
-              <span className="text-white">{items.length}</span>
-            </div>
+            <SiteLinks />
+            <Credits />
           </div>
         </div>
 
         {/* Account Actions */}
         <div>
           <h3 className="kata-section-label text-[var(--text-secondary)] mb-2 sm:mb-4">Cuenta</h3>
-          <ActionButton variant="danger" onClick={handleLogout}>
-            <LogOut size={16} className="text-red-400 flex-shrink-0 sm:w-5 sm:h-5" />
-            <div className="flex-1 min-w-0">
-              <p className="text-xs font-medium text-red-400 sm:text-sm">Cerrar Sesión</p>
-              <p className="text-xs text-red-400/70 line-clamp-1 sm:text-sm">Salir de tu cuenta</p>
-            </div>
-          </ActionButton>
+          <div className="space-y-3">
+            <ActionButton onClick={handleLogout}>
+              <LogOut size={18} aria-hidden="true" className="shrink-0" />
+              <span className="text-sm font-medium text-white">Cerrar sesión</span>
+            </ActionButton>
+            {savedUsername && <DeleteAccount username={savedUsername} />}
+          </div>
         </div>
 
         {/* Close Button */}

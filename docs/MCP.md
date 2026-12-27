@@ -8,7 +8,9 @@
 | --- | --- |
 | Sin definir | Apagado: `/mcp`, sus metadatos y la pantalla de permiso responden 404 y Ajustes no muestra nada. |
 | `test` | Solo las cuentas de `KATA_MCP_TESTERS` (UUID separados por comas) pueden dar permiso, usar `/mcp` y ver «Aplicaciones conectadas». Para el resto no existe la pantalla de permiso y `/mcp` responde 403. |
-| `on` | Abierto a todas las cuentas. |
+| `on` | Abierto a todas las cuentas. La portada y Ayuda lo presentan. |
+
+La guía para conectar está en `/ayuda/conectar` (404 mientras esté apagado). La portada, Ayuda y `sitemap.xml` se generan al compilar: solo lo mencionan si el despliegue se hizo con `KATA_MCP=on`.
 
 ## Cómo funciona
 
@@ -35,9 +37,7 @@ Supabase no escribe el recurso en `aud`; lo que distingue estos tokens de una se
 3. Definir `KATA_MCP=test` y `KATA_MCP_TESTERS` en Vercel y desplegar.
 4. Conectar dos cuentas distintas desde Claude y ChatGPT (web y móvil), y comprobar que ninguna ve datos de la otra y que desconectar funciona.
 5. Cambiar a `KATA_MCP=on`, quitar `KATA_MCP_TESTERS` y desplegar.
-6. Retirar el conector personal y sus variables: `KATA_MCP_SECRET`, `KATA_MCP_USER_ID` y `SUPABASE_SECRET_KEY`.
-
-Antes de anunciarlo faltan las páginas de ayuda, privacidad, términos y soporte.
+6. Retirar el conector personal y sus variables, `KATA_MCP_SECRET` y `KATA_MCP_USER_ID`. `SUPABASE_SECRET_KEY` se queda: la usa la eliminación de cuentas.
 
 Para apagarlo, quitar `KATA_MCP` y desplegar. Con `KATA_MCP_TMDB=off`, los asistentes dejan de consultar el catálogo de películas y series sin afectar a la web ni al resto de herramientas.
 
