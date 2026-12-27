@@ -19,6 +19,8 @@ Se conserva la tipografía Noto Sans JP, el fondo oscuro y el cristal translúci
 
 La portada puede utilizar una composición y tipografía de campaña más grandes; sus acciones conservan el mismo componente y variantes.
 
+Debajo de la primera pantalla, cada sección enseña una función con una sola pieza grande hecha con portadas y con los componentes de la app: `SearchFan`, `EpisodeDemo` (usa las reglas reales de `progress.ts`), `TitleFile`, `NextDemo` y `AssistantChat`. Los ejemplos llevan datos reales de los catálogos y no prometen nada que la app no haga. Hay un único móvil en 3D, al final. El movimiento va ligado al desplazamiento con `animation-timeline`; sin él, o con movimiento reducido, todo aparece ya en su sitio.
+
 ## Componentes
 
 - `Button`: acción principal, secundaria, contorno, discreta, peligrosa o de advertencia. Usar una principal por grupo de acciones. El tipo predeterminado es `button`: los formularios deben declarar `type="submit"`. `isLoading` bloquea acciones y comunica el estado ocupado.
@@ -46,7 +48,7 @@ La regla de ESLint `no-restricted-syntax` impide añadir botones, inputs, select
 ### Componentes y patrones adicionales
 
 - `ActionButton`: acción de fila con explicación, para Ajustes y listas.
-- `MediaButton` / `kata-media-surface`: tarjetas de portadas con superficie y foco compartidos.
+- `MediaButton` / `kata-media-surface`: tarjetas de portadas con superficie y foco compartidos. Con `aria-pressed` sirve para elegir una entre varias.
 - `ColorSwatch`: muestra de color seleccionable, 44 px y nombre accesible; el color de la colección se muestra como dato, mientras la selección usa esmeralda.
 - `Checkbox`, `FilePicker`, `FileInput`: controles nativos encapsulados; el selector de archivos conserva acceso por teclado.
 - `kata-nav-link`: navegación con estado de página actual y foco; `Chip` se usa para filtros y pestañas de contenido.

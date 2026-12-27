@@ -51,10 +51,16 @@ export function Credits() {
   );
 }
 
-export function SiteFooter() {
+/** `wide` lo alinea con el contenido de la portada. */
+export function SiteFooter({ wide }: { wide?: boolean }) {
   return (
     <footer className="relative z-10 border-t border-white/10 px-4 py-10 sm:px-6">
-      <div className="mx-auto flex max-w-6xl flex-col gap-6 md:flex-row md:items-start md:justify-between">
+      <div
+        className={cn(
+          'mx-auto flex flex-col gap-6 md:flex-row md:items-start md:justify-between',
+          wide ? 'max-w-[87rem]' : 'max-w-6xl',
+        )}
+      >
         <div>
           <Link href="/" className="inline-flex items-center gap-2 text-lg font-semibold">
             <span aria-hidden="true" className="text-2xl text-emerald-400">

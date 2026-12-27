@@ -329,6 +329,13 @@
     border-color: var(--kata-selected-border);
     box-shadow: var(--kata-shadow-soft);
   }
+  .kata-media-button[aria-pressed='true'] {
+    border-color: var(--kata-accent);
+    box-shadow: 0 0 0 1px var(--kata-accent);
+  }
+  .kata-media-button[aria-pressed='false']:not(:hover) {
+    opacity: 0.6;
+  }
   .kata-media-button:disabled {
     opacity: 0.5;
     cursor: not-allowed;
