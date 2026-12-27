@@ -27,6 +27,7 @@ La guía para conectar está en `/ayuda/conectar` (404 mientras esté apagado). 
 El token también sirve para llamar directamente a la base de datos, así que los límites están en ella (`202612240001_external_apps.sql`), no solo en las herramientas:
 
 - Puede leer la biblioteca, añadir y modificar títulos, crear colecciones y organizar títulos en ellas.
+- Puede leer y apuntar por dónde va cada título: página, temporada y episodio, minuto u horas jugadas. `kata_update_item` recibe `progress`; lo que se omite se conserva y `null` lo borra.
 - No puede borrar títulos ni colecciones, vaciar o reemplazar la biblioteca, ver preferencias ni usar los avatares.
 - Al desconectarla en Ajustes deja de tener acceso en el momento, aunque su token no haya caducado.
 

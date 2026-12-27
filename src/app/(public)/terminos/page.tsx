@@ -59,7 +59,8 @@ export default function TermsPage() {
       <InfoSection title="Contenido de terceros">
         <p>
           Las portadas, los títulos y las marcas pertenecen a sus dueños. La información llega de
-          TMDB, IGDB, Google Books y Open Library, que no avalan Kata.
+          TMDB, IGDB, Google Books y Open Library, que no avalan Kata. Dónde ver cada película o
+          serie es información de JustWatch, que llega a través de TMDB.
         </p>
       </InfoSection>
       <InfoSection title="Cambios y ley aplicable">

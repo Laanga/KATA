@@ -4,11 +4,12 @@ import { Chip } from '@/components/ui/Choice';
 import { Select } from '@/components/ui/Select';
 
 import { useMemo, useState } from 'react';
-import { Film, Tv, BookOpen, Gamepad2, Sparkles } from 'lucide-react';
+import { Check, Film, Tv, BookOpen, Gamepad2, Plus, Sparkles } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useMediaStore } from '@/lib/store';
 import { useCatalog } from '@/hooks/useCatalog';
 import { DiscoverCard } from '@/components/media/DiscoverCard';
+import { TitleDetailsDialog } from '@/components/media/TitleDetailsDialog';
 import { CardRowSkeleton } from '@/components/ui/Skeleton';
 import { HorizontalScroll } from '@/components/ui/HorizontalScroll';
 import { sameMedia } from '@/lib/utils/mediaIdentity';
@@ -26,6 +27,7 @@ export default function DiscoverPage() {
   const [type, setType] = useState<MediaType>('MOVIE');
   const [period, setPeriod] = useState('month');
   const [genre, setGenre] = useState('ALL');
+  const [opened, setOpened] = useState<MediaResult | null>(null);
   const items = useMediaStore((s) => s.items);
   const userId = useMediaStore((s) => s.userId);
   const addItem = useMediaStore((s) => s.addItem);
@@ -151,6 +153,7 @@ export default function DiscoverPage() {
                 key={`${item.provider}-${item.externalId}`}
                 item={item}
                 onAdd={() => add(item)}
+                onOpen={() => setOpened(item)}
               />
             ))}
           </HorizontalScroll>
@@ -190,6 +193,7 @@ export default function DiscoverPage() {
                 key={`${item.provider}-${item.externalId}`}
                 item={item}
                 onAdd={() => add(item)}
+                onOpen={() => setOpened(item)}
                 isInLibrary={inLibrary(item)}
               />
             ))}
@@ -200,6 +204,53 @@ export default function DiscoverPage() {
           </p>
         )}
       </section>
+      {opened && (
+        <TitleDetailsDialog
+          media={{ ...opened, releaseYear: opened.year }}
+          onClose={() => setOpened(null)}
+          actions={
+            inLibrary(opened) ? (
+              <p className="flex items-center gap-2 text-sm text-emerald-300">
+                <Check size={16} aria-hidden="true" />
+                Ya está en tu biblioteca
+              </p>
+            ) : (
+              <SaveAction onSave={() => add(opened)} onSaved={() => setOpened(null)} />
+            )
+          }
+        />
+      )}
     </main>
+  );
+}
+
+/** El aviso flotante queda detrás del diálogo: si falla, se dice aquí. */
+function SaveAction({ onSave, onSaved }: { onSave: () => Promise<void>; onSaved: () => void }) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const save = async () => {
+    if (busy) return;
+    setBusy(true);
+    setFailed(false);
+    try {
+      await onSave();
+      onSaved();
+    } catch {
+      setFailed(true);
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      {failed && (
+        <p role="alert" className="self-center text-sm text-red-300 sm:mr-auto">
+          No se pudo guardar. Inténtalo de nuevo.
+        </p>
+      )}
+      <Button isLoading={busy} onClick={() => void save()}>
+        {!busy && <Plus size={16} aria-hidden="true" />}
+        Guardar
+      </Button>
+    </>
   );
 }

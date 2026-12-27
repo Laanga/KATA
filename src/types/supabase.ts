@@ -1,4 +1,4 @@
-import type { MediaItem, MediaType, MediaStatus, MediaProvider } from './media';
+import type { MediaItem, MediaType, MediaStatus, MediaProvider, MediaProgress } from './media';
 
 import type { Database, Json } from './database.generated';
 export type { Database, Json } from './database.generated';
@@ -9,7 +9,22 @@ export interface MediaMetadata {
   platform?: string;
   release_year?: number;
   genres?: string[];
+  progress?: { current: number; total?: number; season?: number };
   [key: string]: Json | undefined;
+}
+
+const count = (value: unknown) =>
+  typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : undefined;
+
+/** Lo guardado lo escriben también copias importadas y asistentes: se descarta lo que no encaje. */
+export function parseProgress(value: unknown): MediaProgress | undefined {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return undefined;
+  const raw = value as Record<string, unknown>;
+  const current = count(raw.current);
+  if (current === undefined) return undefined;
+  const total = count(raw.total);
+  const season = count(raw.season);
+  return { current, ...(total ? { total } : {}), ...(season ? { season } : {}) };
 }
 
 // Helper function to convert database row to MediaItem
@@ -36,6 +51,7 @@ export const dbRowToMediaItem = (
     platform: metadata.platform,
     releaseYear: metadata.release_year,
     genres: metadata.genres,
+    progress: parseProgress(metadata.progress),
     review: row.review || undefined,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
@@ -52,6 +68,7 @@ export const mediaItemToDbInsert = (
   if (item.platform) metadata.platform = item.platform;
   if (item.releaseYear) metadata.release_year = item.releaseYear;
   if (item.genres) metadata.genres = item.genres;
+  if (item.progress) metadata.progress = { ...item.progress };
 
   return {
     user_id: userId,
@@ -63,9 +80,18 @@ export const mediaItemToDbInsert = (
     provider: item.provider || null,
     external_id: item.externalId || null,
     review: item.review || null,
+    completed_at: item.completedAt || null,
     metadata,
   };
 };
+
+/** Campos que viven en la columna JSON y obligan a fusionar con lo que ya hay. */
+export const touchesMetadata = (updates: Partial<MediaItem>) =>
+  updates.author !== undefined ||
+  updates.platform !== undefined ||
+  updates.releaseYear !== undefined ||
+  updates.genres !== undefined ||
+  updates.progress !== undefined;
 
 // Helper function to convert MediaItem updates to database update
 export const mediaItemToDbUpdate = (
@@ -80,20 +106,17 @@ export const mediaItemToDbUpdate = (
   if (updates.rating !== undefined) dbUpdate.rating = updates.rating;
   if (updates.status !== undefined) dbUpdate.status = updates.status;
   if (updates.review !== undefined) dbUpdate.review = updates.review || null;
+  if (updates.completedAt !== undefined) dbUpdate.completed_at = updates.completedAt || null;
 
-  const hasMetadataUpdates =
-    updates.author !== undefined ||
-    updates.platform !== undefined ||
-    updates.releaseYear !== undefined ||
-    updates.genres !== undefined;
-
-  if (hasMetadataUpdates) {
+  if (touchesMetadata(updates)) {
     const newMetadata: MediaMetadata = { ...(currentMetadata || {}) };
 
     if (updates.author !== undefined) newMetadata.author = updates.author;
     if (updates.platform !== undefined) newMetadata.platform = updates.platform;
     if (updates.releaseYear !== undefined) newMetadata.release_year = updates.releaseYear;
     if (updates.genres !== undefined) newMetadata.genres = updates.genres;
+    if (updates.progress === null) delete newMetadata.progress;
+    else if (updates.progress !== undefined) newMetadata.progress = { ...updates.progress };
 
     dbUpdate.metadata = newMetadata;
   }

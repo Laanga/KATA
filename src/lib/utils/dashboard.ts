@@ -1,6 +1,6 @@
 import type { MediaItem } from '@/types/media';
 
-export const isInProgress = (item: MediaItem) =>
+export const isInProgress = (item: Pick<MediaItem, 'status'>) =>
   ['READING', 'PLAYING', 'WATCHING'].includes(item.status);
 export const isPending = (item: MediaItem) =>
   ['WANT_TO_READ', 'WANT_TO_PLAY', 'WANT_TO_WATCH'].includes(item.status);

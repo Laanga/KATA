@@ -141,17 +141,22 @@ export async function searchBooks(query: string) {
   });
 }
 
-/** Un libro de Google Books por su identificador; el título solo no siempre encuentra la edición. */
-export async function findGoogleBook(id: string): Promise<MediaResult | undefined> {
+/** Volumen de Google Books tal como llega, con los géneros sin sus subcategorías. */
+export async function fetchGoogleVolume(id: string, revalidate = 3600) {
   const url = new URL(`https://www.googleapis.com/books/v1/volumes/${encodeURIComponent(id)}`);
   if (process.env.GOOGLE_BOOKS_API_KEY)
     url.searchParams.set('key', process.env.GOOGLE_BOOKS_API_KEY);
-  const response = await providerFetch(url, { next: { revalidate: 3600 } });
+  const response = await providerFetch(url, { next: { revalidate } });
   if (!response.ok) return undefined;
   const { volumeInfo, ...book } = await response.json();
   const genres = (volumeInfo?.categories ?? []).map((name: string) => name.split(' / ')[0]);
-  const item = { ...book, volumeInfo: { ...volumeInfo, genre_names: [...new Set(genres)] } };
-  return normalizeResponse({ items: [item] }, 'BOOK')[0];
+  return { ...book, volumeInfo: { ...volumeInfo, genre_names: [...new Set(genres)] } };
+}
+
+/** Un libro de Google Books por su identificador; el título solo no siempre encuentra la edición. */
+export async function findGoogleBook(id: string): Promise<MediaResult | undefined> {
+  const item = await fetchGoogleVolume(id);
+  return item && normalizeResponse({ items: [item] }, 'BOOK')[0];
 }
 
 /** Búsqueda normalizada en el catálogo del tipo indicado, para uso en servidor. */

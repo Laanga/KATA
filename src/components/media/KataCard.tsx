@@ -4,7 +4,8 @@ import { useState } from 'react';
 import { Star } from 'lucide-react';
 import { MediaButton } from '@/components/ui/Button';
 import { TYPE_COLORS, STATUS_LABELS, STATUS_COLORS, typeColor } from '@/lib/utils/constants';
-import { formatScore } from '@/lib/utils/dashboard';
+import { formatScore, isInProgress } from '@/lib/utils/dashboard';
+import { shortProgressLabel } from '@/lib/utils/progress';
 import type { MediaItem } from '@/types/media';
 import { EditItemModal } from './EditItemModal';
 import { MediaCover as Image } from './MediaCover';
@@ -55,6 +56,9 @@ export function KataCard({ item }: { item: MediaItem }) {
           <span className="mt-1 flex items-center justify-between gap-2 text-xs font-medium">
             <span className="truncate" style={{ color: STATUS_COLORS[item.status] }}>
               {STATUS_LABELS[item.status]}
+              {isInProgress(item) &&
+                item.progress &&
+                ` · ${shortProgressLabel(item.type, item.progress)}`}
             </span>
             {item.rating !== null && (
               <span className="flex shrink-0 items-center gap-1 text-[var(--accent-warning)]">

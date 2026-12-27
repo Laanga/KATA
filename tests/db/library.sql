@@ -5,12 +5,14 @@ SET LOCAL ROLE authenticated;
 SELECT set_config('request.jwt.claim.sub','22222222-2222-2222-2222-222222222222',true);
 INSERT INTO public.media_items(user_id,type,title,status) VALUES(auth.uid(),'BOOK','Privado B','READING');
 SELECT set_config('request.jwt.claim.sub','11111111-1111-1111-1111-111111111111',true);
-SELECT public.import_library('{"items":[{"id":"old-1","type":"MOVIE","title":"Homónima","provider":"tmdb","externalId":"1","status":"COMPLETED","rating":0,"review":"Una nota"},{"id":"old-2","type":"MOVIE","title":"Homónima","provider":"tmdb","externalId":"2","status":"WANT_TO_WATCH","rating":4.5}],"collections":[{"id":"old-col","name":"Favoritos"}],"relationships":[{"itemId":"old-1","collectionId":"old-col"}]}');
+SELECT public.import_library('{"items":[{"id":"old-1","type":"MOVIE","title":"Homónima","provider":"tmdb","externalId":"1","status":"COMPLETED","rating":0,"review":"Una nota"},{"id":"old-2","type":"MOVIE","title":"Homónima","provider":"tmdb","externalId":"2","status":"WANT_TO_WATCH","rating":4.5,"progress":{"current":45,"total":120}}],"collections":[{"id":"old-col","name":"Favoritos"}],"relationships":[{"itemId":"old-1","collectionId":"old-col"}]}');
 DO $$ DECLARE original_date timestamptz; BEGIN
  IF (SELECT count(*) FROM public.media_items) <> 2 THEN RAISE EXCEPTION 'RLS select or homonymous titles failed'; END IF;
  IF (SELECT count(*) FROM public.media_items_collections) <> 1 THEN RAISE EXCEPTION 'Relationship import failed'; END IF;
  SELECT completed_at INTO original_date FROM public.media_items WHERE external_id='1';
  IF original_date IS NULL THEN RAISE EXCEPTION 'Completion date missing'; END IF;
+ IF (SELECT metadata->'progress' FROM public.media_items WHERE external_id='2') IS DISTINCT FROM '{"current":45,"total":120}'::jsonb THEN RAISE EXCEPTION 'Progress not imported'; END IF;
+ IF (SELECT metadata ? 'progress' FROM public.media_items WHERE external_id='1') THEN RAISE EXCEPTION 'Missing progress must stay absent'; END IF;
  UPDATE public.media_items SET review=NULL WHERE external_id='1';
  IF (SELECT completed_at FROM public.media_items WHERE external_id='1') IS DISTINCT FROM original_date THEN RAISE EXCEPTION 'Completion date changed'; END IF;
  BEGIN

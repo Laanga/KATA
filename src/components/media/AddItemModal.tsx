@@ -6,6 +6,7 @@ import { Modal } from '@/components/ui/Modal';
 import { Button } from '@/components/ui/Button';
 import { RatingInput } from './RatingInput';
 import { StatusPicker } from './StatusPicker';
+import { FinishDateField } from './FinishDateField';
 import { MediaType, MediaStatus, MediaItem, MediaProvider } from '@/types/media';
 import { VALID_STATUSES, TYPE_LABELS } from '@/lib/utils/constants';
 import { useMediaStore } from '@/lib/store';
@@ -59,6 +60,7 @@ export function AddItemModal({
     status: VALID_STATUSES[prefilledType || 'BOOK'][0] as MediaStatus,
     rating: null as number | null,
     review: '',
+    completedAt: new Date().toISOString(),
   });
 
   // Lo pendiente aún no se puede valorar: esos campos quedan recogidos.
@@ -132,6 +134,7 @@ export function AddItemModal({
       platform: formData.platform ? formData.platform.trim().slice(0, 100) : undefined,
       releaseYear: formData.releaseYear,
       genres: formData.genres,
+      completedAt: formData.status === 'COMPLETED' ? formData.completedAt : undefined,
       createdAt: new Date().toISOString(),
     };
 
@@ -232,6 +235,13 @@ export function AddItemModal({
               onChange={(status) => setFormData({ ...formData, status })}
             />
           </div>
+
+          {formData.status === 'COMPLETED' && (
+            <FinishDateField
+              value={formData.completedAt}
+              onChange={(completedAt) => setFormData({ ...formData, completedAt })}
+            />
+          )}
 
           {gentle && (
             <p className="text-sm text-[var(--text-secondary)]">

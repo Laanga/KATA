@@ -70,3 +70,26 @@ it('round trips formula-like text without spreadsheet execution or lost apostrop
     expect(parseImport(exportCSV([{ ...item, title }]), 'copy.csv').items[0].title).toBe(title);
   }
 });
+
+it('round trips progress in JSON and CSV and still accepts files without it', () => {
+  const items: MediaItem[] = [
+    { ...item, id: 's', type: 'SERIES', progress: { current: 5, total: 10, season: 2 } },
+    { ...item, id: 'g', type: 'GAME', progress: { current: 12.5 } },
+    { ...item, id: 'n' },
+  ];
+  const expected = [{ current: 5, total: 10, season: 2 }, { current: 12.5 }, undefined];
+  const progress = (content: string, name: string) =>
+    parseImport(content, name).items.map((i) => i.progress);
+  expect(progress(exportCSV(items), 'copia.csv')).toEqual(expected);
+  expect(progress(JSON.stringify(createBackup(items, [], {})), 'copia.json')).toEqual(expected);
+  expect(progress('Título,Tipo,Estado\nDune,BOOK,READING', 'antigua.csv')).toEqual([undefined]);
+});
+it('imports the title without progress when that field is not valid', () => {
+  for (const progress of [null, 'x', [], {}, { current: '5' }, { current: -1 }])
+    expect(validateBackup([{ ...item, progress }]).items[0].progress).toBeUndefined();
+  expect(
+    validateBackup([{ ...item, progress: { current: 5, total: 0 } }]).items[0].progress,
+  ).toEqual({ current: 5 });
+  const csv = 'Título,Tipo,Estado,Progreso\nDune,BOOK,READING,por la mitad';
+  expect(parseImport(csv, 'editada.csv').items[0]).toMatchObject({ title: 'Dune' });
+});

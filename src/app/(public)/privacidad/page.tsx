@@ -52,7 +52,8 @@ export default function PrivacyPage() {
           </li>
           <li>Google interviene solo si eliges entrar con tu cuenta de Google.</li>
           <li>
-            TMDB, IGDB, Google Books y Open Library reciben lo que buscas, pero no quién lo busca.
+            TMDB, IGDB, Google Books y Open Library reciben lo que buscas y los títulos cuya ficha
+            consultas, pero no quién lo hace.
           </li>
         </ul>
         <p>Algunos están fuera de la Unión Europea y tratan los datos con sus propias garantías.</p>

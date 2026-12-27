@@ -1,18 +1,29 @@
 'use client';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ArrowUpRight, BookOpen, Check, Play, Plus, Shuffle } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useAuth } from '@/components/AuthProvider';
 import { useMediaStore } from '@/lib/store';
 import { getDashboardSummary, isInProgress, isPending } from '@/lib/utils/dashboard';
+import { cn } from '@/lib/utils/cn';
 import { STATUS_LABELS, TYPE_LABELS } from '@/lib/utils/constants';
+import {
+  isProgressEnd,
+  needsSeasons,
+  nextStep,
+  progressLabel,
+  progressPercent,
+  sameProgress,
+} from '@/lib/utils/progress';
+import { useTitleDetails } from '@/hooks/useTitleDetails';
 import { Button, ButtonLink, MediaButton } from '@/components/ui/Button';
 import { HorizontalScroll } from '@/components/ui/HorizontalScroll';
 import { Panel } from '@/components/ui/Panel';
 import { DashboardSkeleton } from '@/components/ui/Skeleton';
 import { AssistantNotice } from '@/components/dashboard/AssistantNotice';
 import { FinishDialog } from '@/components/dashboard/FinishDialog';
+import { ProgressDialog } from '@/components/dashboard/ProgressDialog';
 import { MediaCover } from '@/components/media/MediaCover';
 import { EditItemModal } from '@/components/media/EditItemModal';
 import type { GroupedStatus, MediaItem, MediaStatus, MediaType } from '@/types/media';
@@ -24,6 +35,166 @@ const STARTED: Record<MediaType, MediaStatus> = {
   SERIES: 'WATCHING',
 };
 
+const SAVE_ERROR = 'No se pudo guardar. Inténtalo de nuevo.';
+const lastChange = (item: MediaItem) => Date.parse(item.updatedAt || item.createdAt);
+
+/**
+ * Lo último que se ha tocado va primero al entrar, pero después cada título conserva su sitio:
+ * si no, apuntar un episodio movería la fila bajo el dedo. Lo que se empieza se añade delante.
+ */
+function useContinuing(items: MediaItem[]) {
+  const [order, setOrder] = useState<string[]>([]);
+  const inProgress = items.filter(isInProgress);
+  const added = inProgress
+    .filter((item) => !order.includes(item.id))
+    .sort((a, b) => lastChange(b) - lastChange(a))
+    .map((item) => item.id);
+  const current = [...added, ...order];
+  if (added.length) setOrder(current);
+  return inProgress.sort((a, b) => current.indexOf(a.id) - current.indexOf(b.id)).slice(0, 5);
+}
+
+function ContinueCard({
+  item,
+  onEdit,
+  onUpdate,
+  onFinish,
+}: {
+  item: MediaItem;
+  onEdit: () => void;
+  onUpdate: () => void;
+  onFinish: () => Promise<unknown>;
+}) {
+  const updateItem = useMediaStore((s) => s.updateItem);
+  const [busy, setBusy] = useState<'step' | 'finish' | null>(null);
+  // El estado llega tarde para un doble toque; la referencia, no.
+  const locked = useRef(false);
+  const { progress, type } = item;
+  const { details } = useTitleDetails(needsSeasons(type, progress) ? item : null);
+  const step = nextStep(type, progress, details?.seasons);
+  const percent = progressPercent(progress);
+  const ended = isProgressEnd(type, progress, details?.seasons);
+
+  async function run(action: 'step' | 'finish', task: () => Promise<unknown>) {
+    if (locked.current) return;
+    locked.current = true;
+    setBusy(action);
+    try {
+      await task();
+    } finally {
+      locked.current = false;
+      setBusy(null);
+    }
+  }
+
+  async function addEpisode() {
+    if (!step) return;
+    const id = `progress-${item.id}`;
+    const undo = async () => {
+      toast.dismiss(id);
+      // Si después lo ha cambiado por otro lado, no se pisa.
+      const now = useMediaStore.getState().getItemById(item.id);
+      if (!now || !sameProgress(now.progress, step)) return;
+      try {
+        await updateItem(item.id, { progress });
+      } catch {
+        toast.error(SAVE_ERROR);
+      }
+    };
+    try {
+      await updateItem(item.id, { progress: step });
+    } catch {
+      toast.error(SAVE_ERROR, { id });
+      return;
+    }
+    toast.success(
+      () => (
+        <span className="flex items-center gap-2">
+          <span>
+            {item.title}: {progressLabel(type, step)}
+          </span>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="shrink-0"
+            onClick={() => void run('step', undo)}
+          >
+            Deshacer
+          </Button>
+        </span>
+      ),
+      { id, duration: 6000 },
+    );
+  }
+
+  return (
+    <article className="w-36 shrink-0 sm:w-48">
+      <MediaButton aria-label={`Editar ${item.title}`} onClick={onEdit} className="aspect-[2/3]">
+        <MediaCover src={item.coverUrl} alt="" fill sizes="192px" className="object-cover" />
+      </MediaButton>
+      <h3 className="mt-3 truncate text-sm font-semibold">{item.title}</h3>
+      <p className="mt-0.5 truncate text-xs text-[var(--text-secondary)]">
+        {progress
+          ? progressLabel(type, progress)
+          : `${TYPE_LABELS[type]} · ${STATUS_LABELS[item.status]}`}
+      </p>
+      {/* El texto de arriba ya dice lo mismo. Sin total queda el hueco, para alinear los botones. */}
+      <div
+        aria-hidden="true"
+        className={cn(
+          'mt-2 mb-3 h-1 overflow-hidden rounded-full',
+          percent !== null && 'bg-white/5',
+        )}
+      >
+        {percent !== null && (
+          <div
+            className="h-full rounded-full bg-[var(--accent-primary)]"
+            style={{ width: `${percent}%` }}
+          />
+        )}
+      </div>
+      {step ? (
+        <Button
+          variant="outline"
+          size="sm"
+          className="w-full px-2"
+          aria-label={`+1 episodio de ${item.title}`}
+          isLoading={busy === 'step'}
+          disabled={!!busy}
+          onClick={() => void run('step', addEpisode)}
+        >
+          +1 episodio
+        </Button>
+      ) : (
+        <Button
+          variant={ended ? 'ghost' : 'outline'}
+          size="sm"
+          className="w-full px-2"
+          aria-label={
+            progress ? `Actualizar progreso de ${item.title}` : `¿Por dónde vas? ${item.title}`
+          }
+          disabled={!!busy}
+          onClick={onUpdate}
+        >
+          {progress ? 'Actualizar' : '¿Por dónde vas?'}
+        </Button>
+      )}
+      <Button
+        variant={ended ? 'outline' : 'ghost'}
+        size="sm"
+        className="mt-1 w-full px-2"
+        aria-label={`Marcar ${item.title} como terminado`}
+        isLoading={busy === 'finish'}
+        disabled={!!busy}
+        onClick={() => void run('finish', onFinish)}
+      >
+        <Check size={16} aria-hidden="true" />
+        Terminado
+      </Button>
+    </article>
+  );
+}
+
 export function HomeView({ assistants }: { assistants: boolean }) {
   const { user } = useAuth();
   const router = useRouter();
@@ -33,10 +204,12 @@ export function HomeView({ assistants }: { assistants: boolean }) {
   const [editing, setEditing] = useState<MediaItem | null>(null);
   // Guarda el título como estaba, para poder deshacer.
   const [finished, setFinished] = useState<MediaItem | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
+  const [updating, setUpdating] = useState<MediaItem | null>(null);
+  const [startingId, setStartingId] = useState<string | null>(null);
   // Cambia cada día y con «Otro»: propone un pendiente en vez de la lista entera.
   const [turn, setTurn] = useState(() => Math.floor(Date.now() / 86_400_000));
   const summary = getDashboardSummary(items);
+  const continuing = useContinuing(items);
   // Lo que está en curso ya se ve arriba.
   const recent = getDashboardSummary(items.filter((item) => !isInProgress(item))).recent;
   const pending = items.filter(isPending);
@@ -50,17 +223,24 @@ export function HomeView({ assistants }: { assistants: boolean }) {
     router.push('/library');
   }
   async function change(item: MediaItem, status: MediaStatus) {
-    if (busyId) return false;
-    setBusyId(item.id);
     try {
       await updateItem(item.id, { status });
       return true;
     } catch {
-      toast.error('No se pudo guardar. Inténtalo de nuevo.');
+      toast.error(SAVE_ERROR);
       return false;
-    } finally {
-      setBusyId(null);
     }
+  }
+  async function finish(item: MediaItem) {
+    if (!(await change(item, 'COMPLETED'))) return;
+    setUpdating(null);
+    setFinished(item);
+  }
+  async function start(item: MediaItem) {
+    if (startingId) return;
+    setStartingId(item.id);
+    if (await change(item, STARTED[item.type])) toast.success(`"${item.title}" ya está en curso`);
+    setStartingId(null);
   }
 
   if (!ready) return <DashboardSkeleton />;
@@ -125,41 +305,16 @@ export function HomeView({ assistants }: { assistants: boolean }) {
                 </Button>
               )}
             </div>
-            {summary.continuing.length ? (
+            {continuing.length ? (
               <HorizontalScroll>
-                {summary.continuing.map((item) => (
-                  <article key={item.id} className="w-36 shrink-0 sm:w-48">
-                    <MediaButton
-                      aria-label={`Actualizar ${item.title}`}
-                      onClick={() => setEditing(item)}
-                      className="aspect-[2/3]"
-                    >
-                      <MediaCover
-                        src={item.coverUrl}
-                        alt=""
-                        fill
-                        sizes="192px"
-                        className="object-cover"
-                      />
-                    </MediaButton>
-                    <h3 className="mt-3 truncate text-sm font-semibold">{item.title}</h3>
-                    <p className="mt-0.5 mb-3 text-xs text-[var(--text-secondary)]">
-                      {TYPE_LABELS[item.type]} · {STATUS_LABELS[item.status]}
-                    </p>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className="w-full"
-                      aria-label={`Marcar ${item.title} como terminado`}
-                      isLoading={busyId === item.id}
-                      onClick={async () => {
-                        if (await change(item, 'COMPLETED')) setFinished(item);
-                      }}
-                    >
-                      <Check size={16} aria-hidden="true" />
-                      Terminado
-                    </Button>
-                  </article>
+                {continuing.map((item) => (
+                  <ContinueCard
+                    key={item.id}
+                    item={item}
+                    onEdit={() => setEditing(item)}
+                    onUpdate={() => setUpdating(item)}
+                    onFinish={() => finish(item)}
+                  />
                 ))}
               </HorizontalScroll>
             ) : (
@@ -199,11 +354,8 @@ export function HomeView({ assistants }: { assistants: boolean }) {
                     <div className="mt-auto flex flex-wrap gap-2 pt-3">
                       <Button
                         size="sm"
-                        isLoading={busyId === next.id}
-                        onClick={async () => {
-                          if (await change(next, STARTED[next.type]))
-                            toast.success(`"${next.title}" ya está en curso`);
-                        }}
+                        isLoading={startingId === next.id}
+                        onClick={() => void start(next)}
                       >
                         <Play size={16} aria-hidden="true" />
                         Empezar
@@ -259,6 +411,14 @@ export function HomeView({ assistants }: { assistants: boolean }) {
       </main>
       {editing && (
         <EditItemModal key={editing.id} item={editing} isOpen onClose={() => setEditing(null)} />
+      )}
+      {updating && (
+        <ProgressDialog
+          key={updating.id}
+          item={updating}
+          onClose={() => setUpdating(null)}
+          onFinish={() => finish(updating)}
+        />
       )}
       {finished && (
         <FinishDialog

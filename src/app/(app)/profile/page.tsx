@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import dynamic from 'next/dynamic';
-import { Settings, User, Star, Library } from 'lucide-react';
+import { CalendarCheck, Settings, User, Star, Library } from 'lucide-react';
 import { useAuth } from '@/components/AuthProvider';
 import { useMediaStore } from '@/lib/store';
 import { getDashboardSummary, getDailyAdditions, formatRating } from '@/lib/utils/dashboard';
@@ -153,6 +153,27 @@ export default function ProfilePage() {
                   </p>
                 </div>
               </Panel>
+              {summary.completed > 0 && (
+                <Panel
+                  tone="accent"
+                  className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center sm:p-6"
+                >
+                  <CalendarCheck
+                    size={24}
+                    className="hidden shrink-0 text-[var(--kata-accent-text)] sm:block"
+                    aria-hidden="true"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <h2 className="kata-title-dialog">Resumen del año</h2>
+                    <p className="mt-1 text-sm text-[var(--text-secondary)]">
+                      Lo que has terminado, lo que más te ha gustado y una imagen para compartirlo.
+                    </p>
+                  </div>
+                  <ButtonLink href="/profile/resumen" className="self-start sm:self-center">
+                    Ver mi resumen
+                  </ButtonLink>
+                </Panel>
+              )}
               <div className="grid md:grid-cols-2 gap-6">
                 <DistributionPanel
                   title="Por categoría"

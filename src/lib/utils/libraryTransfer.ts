@@ -1,6 +1,7 @@
 import Papa from 'papaparse';
 import type { MediaItem, MediaType, MediaProvider, MediaStatus } from '@/types/media';
 import type { Collection } from '@/types/collections';
+import { parseProgress } from '@/types/supabase';
 import { VALID_STATUSES } from './constants';
 
 export interface LibraryBackup {
@@ -84,6 +85,8 @@ export function validateBackup(data: unknown): LibraryBackup {
         createdAt: date(raw.createdAt) || new Date().toISOString(),
         updatedAt: date(raw.updatedAt),
         completedAt: date(raw.completedAt),
+        // Es un dato accesorio: si no se entiende, se importa el título sin él.
+        progress: parseProgress(raw.progress),
       };
     } catch (error) {
       throw new Error(
@@ -149,6 +152,7 @@ const columns = {
   provider: 'Proveedor',
   externalId: 'ID Externo',
   completedAt: 'Fecha Finalización',
+  progress: 'Progreso',
 } as const;
 export function exportCSV(items: MediaItem[]): string {
   return Papa.unparse(
@@ -157,7 +161,12 @@ export function exportCSV(items: MediaItem[]): string {
       ...Object.fromEntries(
         Object.entries(columns).map(([key, header]) => {
           const value = item[key as keyof MediaItem];
-          const cell = key === 'genres' ? JSON.stringify(value || []) : (value ?? '');
+          const cell =
+            key === 'genres'
+              ? JSON.stringify(value || [])
+              : key === 'progress' && value
+                ? JSON.stringify(value)
+                : (value ?? '');
           return [
             header,
             typeof cell === 'string' && /^[=+\-@\t\r']/.test(cell) ? "'" + cell : cell,
@@ -167,6 +176,13 @@ export function exportCSV(items: MediaItem[]): string {
     })),
     { columns: ['Formato Kata', ...Object.values(columns)] },
   );
+}
+function parseCell(value: unknown): unknown {
+  try {
+    return JSON.parse(String(value));
+  } catch {
+    return undefined;
+  }
 }
 export function parseImport(content: string, filename: string): LibraryBackup {
   if (!filename.toLowerCase().endsWith('.csv')) return validateBackup(JSON.parse(content));
@@ -196,6 +212,7 @@ export function parseImport(content: string, filename: string): LibraryBackup {
                     .split(',')
                     .map((g) => g.trim())
                 : [];
+          if (key === 'progress') value = parseCell(value);
           return [key, value];
         }),
       ),
