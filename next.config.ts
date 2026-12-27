@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next';
 import { PHASE_DEVELOPMENT_SERVER } from 'next/constants';
 import withPWA from '@ducanh2912/next-pwa';
+import { OLD_HOST } from './src/lib/utils/site';
 
 const isDevelopment = process.env.NODE_ENV === 'development';
 
@@ -54,6 +55,19 @@ const nextConfig: NextConfig = {
       // Google user content (avatares de Google OAuth)
       { protocol: 'https', hostname: 'lh3.googleusercontent.com' },
     ],
+  },
+
+  async redirects() {
+    // El resto de páginas del dominio antiguo las mueve src/proxy.ts, que no ve estas dos rutas.
+    // `/api` sigue atendiéndose allí por el conector personal (docs/CONECTOR-MCP.md).
+    const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '');
+    if (!siteUrl || getHostnameFromUrl(siteUrl) === OLD_HOST) return [];
+    return ['/mcp', '/.well-known/:path*'].map((source) => ({
+      source,
+      has: [{ type: 'host' as const, value: OLD_HOST }],
+      destination: `${siteUrl}${source}`,
+      permanent: false,
+    }));
   },
 
   async headers() {

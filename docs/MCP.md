@@ -1,6 +1,6 @@
 # MCP oficial de Kata
 
-`/mcp` permite que cualquier persona conecte su biblioteca con Claude, ChatGPT u otro asistente compatible. Cada una entra con su cuenta y da permiso en una pantalla de Kata; no hay claves en la dirección. El [conector personal](CONECTOR-MCP.md) es independiente y se retirará cuando su dueño haya reconectado su asistente con este.
+`https://kata.laanga.xyz/mcp` permite que cualquier persona conecte su biblioteca con Claude, ChatGPT u otro asistente compatible. Cada una entra con su cuenta y da permiso en una pantalla de Kata; no hay claves en la dirección. El [conector personal](CONECTOR-MCP.md) es independiente y se retirará cuando su dueño haya reconectado su asistente con este.
 
 **Abierto a todas las cuentas desde el 27/12/2026.**
 
