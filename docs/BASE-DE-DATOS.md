@@ -45,7 +45,7 @@ Si el bucket ya existía, verifica su visibilidad pública y elimina **solo desp
 
 ## Auth y correo
 
-La dirección pública es `https://kata.laanga.xyz`, un subdominio gratuito de `laanga.xyz` (gestionado en Vercel). Tiene que coincidir en `NEXT_PUBLIC_SITE_URL` (Vercel) y en _Site URL_ (Supabase). `katalibrary.vercel.app` redirige sus páginas a la nueva, pero sigue atendiendo `/mcp`, `/api` y los enlaces de correo ya enviados: no la quites de Vercel ni de Redirect URLs.
+La dirección pública es `https://kata.laanga.xyz`, un subdominio gratuito de `laanga.xyz` (gestionado en Vercel). Tiene que coincidir en `NEXT_PUBLIC_SITE_URL` (Vercel) y en _Site URL_ (Supabase). `katalibrary.vercel.app` solo redirige a la nueva, incluido `/mcp`; sigue atendiendo `/api`, por el conector personal, y los enlaces de correo ya enviados. No la quites de Vercel: los enlaces ya compartidos dejarían de funcionar.
 
 Configura Site URL y Redirect URLs para `/auth/callback` y recuperación de contraseña. Google requiere configurar su proveedor y credenciales en Supabase. La confirmación de email, SMTP y OAuth remotos deben probarse en staging con esa configuración; la instancia local utiliza el buzón de prueba, sin enviar correo a personas reales.
 
