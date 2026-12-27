@@ -2,7 +2,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { OnboardingGuide } from '@/components/OnboardingGuide';
-import SearchPage from '@/app/search/page';
+import SearchPage from '@/app/(app)/search/page';
 import { useMediaStore } from '@/lib/store';
 import type { UserPreferences } from '@/types/supabase';
 const mocks = vi.hoisted(() => ({

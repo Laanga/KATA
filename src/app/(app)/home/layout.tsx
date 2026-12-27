@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Home',
+  title: 'Inicio',
   description:
     'Resumen de tu biblioteca personal. Visualiza tus estadísticas, títulos en curso y actividad reciente.',
   openGraph: {
-    title: 'Home',
+    title: 'Inicio',
     description:
       'Resumen de tu biblioteca personal. Visualiza tus estadísticas, títulos en curso y actividad reciente.',
   },

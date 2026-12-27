@@ -213,7 +213,7 @@ export function LibrarySkeleton() {
     <div className="min-h-screen pb-20 relative overflow-hidden">
       {/* Ambient glow */}
       <div className="fixed inset-0 pointer-events-none">
-        <div className="absolute top-0 left-1/4 w-96 h-96 bg-emerald-500/5 rounded-full blur-3xl animate-pulse" />
+        <div className="absolute top-0 left-1/4 w-96 h-96 bg-emerald-500/5 rounded-full blur-3xl" />
       </div>
 
       <div className="container mx-auto px-4 pt-24 relative z-10">

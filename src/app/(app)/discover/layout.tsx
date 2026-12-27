@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
-  title: 'Descubrir | Kata',
+  title: 'Descubrir',
   description:
     'Descubre próximos lanzamientos de películas, series, libros y juegos, además de recomendaciones personalizadas basadas en tus gustos.',
   openGraph: {

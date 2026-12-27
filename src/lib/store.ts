@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { create } from 'zustand';
 import { MediaItem, MediaFilters, SortBy } from '@/types/media';
 import { filterMediaItems, sortMediaItems, searchMediaItems } from '@/lib/utils/filters';
@@ -354,14 +355,10 @@ export function useFilteredItems(): MediaItem[] {
   const sortBy = useMediaStore((state) => state.sortBy);
   const searchQuery = useMediaStore((state) => state.searchQuery);
 
-  // Apply search first
-  let filtered = searchMediaItems(items, searchQuery);
-
-  // Apply filters
-  filtered = filterMediaItems(filtered, filters);
-
-  // Apply sorting
-  filtered = sortMediaItems(filtered, sortBy);
-
-  return filtered;
+  // Escribir en el buscador no debe volver a ordenar toda la biblioteca.
+  const sorted = useMemo(
+    () => sortMediaItems(filterMediaItems(items, filters), sortBy),
+    [items, filters, sortBy],
+  );
+  return useMemo(() => searchMediaItems(sorted, searchQuery), [sorted, searchQuery]);
 }
