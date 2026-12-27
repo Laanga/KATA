@@ -269,6 +269,7 @@ body {
     opacity 0.2s ease-out 0.1s,
     transform 0.2s ease-out 0.1s;
 }
+.kata-card[data-coverless] .kata-card-overlay,
 .kata-card:is(:hover, :focus-within) :is(.kata-card-overlay, .kata-card-actions) {
   opacity: 1;
 }

@@ -12,7 +12,8 @@ const trusted = [
   'upload.wikimedia.org',
   'lh3.googleusercontent.com',
 ];
-function safeSource(src: ImageProps['src']): ImageProps['src'] {
+type CoverProps = ImageProps & { fallback?: string };
+function safeSource(src: ImageProps['src'], fallback: string): ImageProps['src'] {
   if (typeof src !== 'string') return src;
   if (src.startsWith('/') && !src.startsWith('//')) return src;
   try {
@@ -28,19 +29,19 @@ function safeSource(src: ImageProps['src']): ImageProps['src'] {
     )
       return src;
   } catch {}
-  return '/placeholder-cover.svg';
+  return fallback;
 }
-function Cover({ src, alt, ...props }: ImageProps) {
+function Cover({ src, alt, fallback = '/placeholder-cover.svg', ...props }: CoverProps) {
   const [failed, setFailed] = useState(false);
   return (
     <Image
       {...props}
       alt={alt}
-      src={failed ? '/placeholder-cover.svg' : safeSource(src)}
+      src={failed ? fallback : safeSource(src, fallback)}
       onError={() => setFailed(true)}
     />
   );
 }
-export function MediaCover(props: ImageProps) {
+export function MediaCover(props: CoverProps) {
   return <Cover key={String(props.src)} {...props} />;
 }
