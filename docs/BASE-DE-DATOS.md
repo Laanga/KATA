@@ -33,7 +33,7 @@ Antes de 001 se añadió el índice único de nombres de colección, se establec
 | 202612240000 | Rendimiento: `auth.uid()` se evalúa una vez por consulta en las políticas RLS, índices compuestos por usuario y fecha, y retirada de índices redundantes. No cambia quién accede a cada fila. **Pendiente de aplicar en producción**; el código actual funciona con y sin ella. |
 | 202612240001 | Límites para aplicaciones externas (MCP oficial): sin borrados, revocación inmediata y `mcp_access()`. Aplicada en producción el 25/12/2026. |
 | 202612240002 | Las aplicaciones externas no acceden a los avatares. Aplicada en producción el 25/12/2026. |
-| 202612270000 | La importación conserva el progreso de cada título (página, episodio, minuto u horas). **Pendiente de aplicar en producción**; sin ella, importar funciona igual pero pierde ese dato. |
+| 202612270000 | La importación conserva el progreso de cada título (página, episodio u horas). Aplicada en producción el 27/12/2026. |
 
 Los títulos sin ID externo conservan su identidad heredada por título normalizado. No se asignan automáticamente IDs externos a datos históricos ambiguos. Obras distintas con el mismo título pueden coexistir cuando tienen diferentes IDs de proveedor.
 
