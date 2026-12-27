@@ -1,6 +1,7 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Check, X } from 'lucide-react';
+import toast from 'react-hot-toast';
 import { Button } from '@/components/ui/Button';
 import { describeReturn, isSafeReturnUrl } from '@/lib/mcp/returnUrl';
 import { createClient } from '@/lib/supabase/client';
@@ -28,6 +29,9 @@ export function ConsentForm({
   const [error, setError] = useState(false);
   const name = clientName?.trim().slice(0, 80) || 'Una aplicación';
   const destination = describeReturn(returnUrl);
+
+  // En móvil, el saludo que deja el inicio de sesión taparía el botón de permitir.
+  useEffect(() => toast.remove(), []);
 
   const decide = async (decision: 'approve' | 'deny') => {
     setPending(decision);

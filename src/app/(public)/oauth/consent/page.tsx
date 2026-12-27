@@ -3,7 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import { AuthShell } from '@/components/auth/AuthShell';
 import { ConsentForm } from '@/components/auth/ConsentForm';
 import { ButtonLink } from '@/components/ui/Button';
-import { isAuthorizationId, mcpEnabled } from '@/lib/mcp/config';
+import { isAuthorizationId, mcpAllowed, mcpEnabled } from '@/lib/mcp/config';
 import { isSafeReturnUrl } from '@/lib/mcp/returnUrl';
 import { createClient } from '@/lib/supabase/server';
 
@@ -15,11 +15,14 @@ export const metadata: Metadata = {
 type Props = { searchParams: Promise<{ authorization_id?: string | string[] }> };
 
 export default async function ConsentPage({ searchParams }: Props) {
-  if (!mcpEnabled()) notFound();
+  // Antes que el interruptor: así la página nunca se genera al compilar con el valor de entonces.
   const { authorization_id: id } = await searchParams;
+  if (!mcpEnabled()) notFound();
   if (!isAuthorizationId(id)) return <ConnectionExpired />;
 
   const supabase = await createClient();
+  const { data: session } = await supabase.auth.getClaims();
+  if (!session || !mcpAllowed(session.claims.sub)) notFound();
   const { data, error } = await supabase.auth.oauth.getAuthorizationDetails(id);
   if (error || !data) return <ConnectionExpired />;
 

@@ -9,8 +9,26 @@ import { createClient } from '@/lib/supabase/client';
 const formatDate = (value: string) =>
   new Date(value).toLocaleDateString('es-ES', { day: 'numeric', month: 'long', year: 'numeric' });
 
-/** Asistentes con acceso a la biblioteca, dentro de Ajustes. */
+/** El servidor decide qué cuentas pueden conectar aplicaciones; el resto no ve la sección. */
 export function ConnectedApps() {
+  const [available, setAvailable] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch('/api/connected-apps')
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => active && setAvailable(data?.available === true))
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  return available ? <ConnectedAppsPanel /> : null;
+}
+
+/** Asistentes con acceso a la biblioteca, dentro de Ajustes. */
+function ConnectedAppsPanel() {
   const [grants, setGrants] = useState<OAuthGrant[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [revoking, setRevoking] = useState<string | null>(null);

@@ -32,7 +32,6 @@ import {
 } from '@/lib/utils/libraryTransfer';
 import { sameMedia } from '@/lib/utils/mediaIdentity';
 import { ConnectedApps } from './ConnectedApps';
-import { mcpEnabled } from '@/lib/mcp/config';
 import { useOnboarding } from './OnboardingProvider';
 import { useRouter } from 'next/navigation';
 import { saveAvatar, removeAvatar } from '@/lib/supabase/avatar';
@@ -641,7 +640,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
           </div>
         </div>
 
-        {mcpEnabled() && <ConnectedApps />}
+        <ConnectedApps />
 
         <Button
           variant="outline"

@@ -1,4 +1,5 @@
 import { createClient, isAuthRetryableFetchError } from '@supabase/supabase-js';
+import { mcpAllowed } from '@/lib/mcp/config';
 import type { Database } from '@/types/supabase';
 
 const supabaseUrl = () => process.env.NEXT_PUBLIC_SUPABASE_URL!.replace(/\/$/, '');
@@ -9,7 +10,7 @@ export const authorizationServer = () => `${supabaseUrl()}/auth/v1`;
 
 export type McpAccess =
   | { status: 'ok'; userId: string; db: ReturnType<typeof createUserClient> }
-  | { status: 'missing' | 'invalid' | 'limited' | 'unavailable' };
+  | { status: 'missing' | 'invalid' | 'forbidden' | 'limited' | 'unavailable' };
 
 /** Cliente con el token de la persona: Supabase aplica RLS como si fuera ella. */
 function createUserClient(token: string) {
@@ -38,6 +39,7 @@ export async function authenticateMcp(request: Request): Promise<McpAccess> {
       !claims.client_id
     )
       return { status: 'invalid' };
+    if (!mcpAllowed(claims.sub)) return { status: 'forbidden' };
 
     const db = createUserClient(token);
     const { data: access, error: accessError } = await db.rpc('mcp_access');

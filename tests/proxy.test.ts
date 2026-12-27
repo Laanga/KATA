@@ -16,7 +16,7 @@ const claims = (user_metadata: object) =>
 const serverUser = (user: object | null) => auth.getUser.mockResolvedValue({ data: { user } });
 
 beforeEach(() => vi.resetAllMocks());
-afterEach(() => vi.stubEnv('NEXT_PUBLIC_KATA_MCP', ''));
+afterEach(() => vi.stubEnv('KATA_MCP', ''));
 
 it('sends visitors without a valid token to the landing page', async () => {
   auth.getClaims.mockResolvedValue({ data: null, error: new Error('invalid signature') });
@@ -58,7 +58,7 @@ describe('external app connection', () => {
   });
 
   it('resumes the connection after signing in', async () => {
-    vi.stubEnv('NEXT_PUBLIC_KATA_MCP', 'on');
+    vi.stubEnv('KATA_MCP', 'on');
     auth.getClaims.mockResolvedValue({ data: null, error: null });
     const login = await go(consent);
     expect(login.headers.get('location')).toBe('https://kata.test/login');
@@ -80,7 +80,7 @@ describe('external app connection', () => {
   });
 
   it('ignores ids that are not a plain identifier', async () => {
-    vi.stubEnv('NEXT_PUBLIC_KATA_MCP', 'on');
+    vi.stubEnv('KATA_MCP', 'on');
     claims({ email_verified: true, username: 'qa' });
     const response = await go('/home', 'kata-pending-connection=../../otro');
     expect(response.headers.get('location')).toBeNull();

@@ -30,6 +30,9 @@ export async function POST(request: Request) {
   const access = await authenticateMcp(request);
   if (access.status === 'missing' || access.status === 'invalid')
     return unauthorized(request, access.status === 'invalid');
+  // Sin 401: volver a pedir permiso no serviría de nada.
+  if (access.status === 'forbidden')
+    return problem(403, -32004, 'Las conexiones aún no están disponibles para esta cuenta');
   if (access.status === 'limited')
     return problem(429, -32002, 'Demasiadas solicitudes. Inténtalo en un minuto.', {
       'Retry-After': '60',

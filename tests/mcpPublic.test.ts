@@ -46,7 +46,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   access = 'ok';
   seen.length = 0;
-  vi.stubEnv('NEXT_PUBLIC_KATA_MCP', 'on');
+  vi.stubEnv('KATA_MCP', 'on');
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', SUPABASE);
   vi.stubEnv('NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY', 'publica');
   const jwk = await webcrypto.subtle.exportKey('jwk', keys.publicKey);
@@ -88,7 +88,7 @@ const discover = (path?: string[]) =>
   });
 
 it('does not exist while the switch is off', async () => {
-  vi.stubEnv('NEXT_PUBLIC_KATA_MCP', '');
+  vi.stubEnv('KATA_MCP', '');
   const statuses = [
     await post(await sign()),
     GET(new Request('https://kata.test/mcp')),
@@ -110,6 +110,21 @@ it('tells apps where to ask for permission', async () => {
       authorization_servers: [`${SUPABASE}/auth/v1`],
     });
   expect((await discover(['otra'])).status).toBe(404);
+});
+
+it('is limited to the test accounts until it opens to everyone', async () => {
+  vi.stubEnv('KATA_MCP', 'test');
+  vi.stubEnv('KATA_MCP_TESTERS', `22222222-2222-4222-8222-222222222222, ${USER.toUpperCase()}`);
+  expect((await post(await sign())).status).toBe(200);
+  expect((await post()).status).toBe(401);
+  seen.length = 0;
+  for (const testers of ['22222222-2222-4222-8222-222222222222', USER.slice(0, 8), '']) {
+    vi.stubEnv('KATA_MCP_TESTERS', testers);
+    const response = await post(await sign());
+    expect(response.status).toBe(403);
+    expect(response.headers.get('www-authenticate')).toBeNull();
+  }
+  expect(seen.some((r) => r.path.startsWith('/rest/'))).toBe(false);
 });
 
 it('works with the permissions of the person who connected', async () => {
